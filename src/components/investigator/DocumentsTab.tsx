@@ -441,7 +441,15 @@ export function DocumentsTab({ sessionToken, user, activeCase }: DocumentsTabPro
                 </span>
               </div>
 
-              <div className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+              <div
+                className="mono"
+                style={{
+                  fontSize: 11,
+                  color: 'var(--text-secondary)',
+                  wordBreak: 'break-all',
+                  overflowWrap: 'anywhere',
+                }}
+              >
                 Output Path: {previewDoc.filePath}
               </div>
 
@@ -449,15 +457,27 @@ export function DocumentsTab({ sessionToken, user, activeCase }: DocumentsTabPro
               {previewDoc.docType === 'REPORT' && previewDoc.disclaimerIncluded && (
                 <div
                   className="callout callout-info"
-                  style={{ flexDirection: 'column', gap: 6 }}
+                  style={{ flexDirection: 'column', gap: 6, minWidth: 0, maxWidth: '100%' }}
                   data-testid="report-mandatory-disclaimer-box"
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700 }}>
-                    <ShieldCheck size={15} color="var(--accent-evidence)" />
+                    <ShieldCheck
+                      size={15}
+                      color="var(--accent-evidence)"
+                      style={{ flexShrink: 0 }}
+                    />
                     <span>{MANDATORY_REPORT_DISCLAIMER}</span>
                   </div>
                   {previewDoc.sourceFileHashes.length > 0 && (
-                    <div style={{ fontSize: 11 }} className="mono">
+                    <div
+                      style={{
+                        fontSize: 11,
+                        width: '100%',
+                        wordBreak: 'break-all',
+                        overflowWrap: 'anywhere',
+                      }}
+                      className="mono"
+                    >
                       {previewDoc.sourceFileHashes.map((s) => (
                         <div key={s.evidenceFileId}>
                           {s.fileName}: {s.sha256Hash}

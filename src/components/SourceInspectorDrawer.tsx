@@ -37,14 +37,17 @@ export function SourceInspectorDrawer({
       aria-label={t('inspectorTitle')}
       data-testid="source-inspector-drawer"
     >
-      <div className="card-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <FileCheck2 size={16} color="var(--accent-evidence)" />
-          <h2 className="card-title">{t('inspectorTitle')}</h2>
+      <div className="card-header" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1 }}>
+          <FileCheck2 size={16} color="var(--accent-evidence)" style={{ flexShrink: 0 }} />
+          <h2 className="card-title" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+            {t('inspectorTitle')}
+          </h2>
         </div>
         <button
           type="button"
           className="btn btn-ghost btn-icon"
+          style={{ flexShrink: 0 }}
           onClick={onClose}
           aria-label={t('inspectorClose')}
           data-testid="inspector-close-btn"

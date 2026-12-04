@@ -526,6 +526,11 @@ textarea {
   gap: 12px;
 }
 
+.inspector-drawer .card-header {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
 /* Cards & Grids */
 .card {
   background: var(--bg-surface);
@@ -964,6 +969,8 @@ textarea {
   border-radius: 6px;
   padding: 14px;
   white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.6;
