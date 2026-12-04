@@ -1,0 +1,100 @@
+@import '@fontsource/noto-sans/400.css';
+@import '@fontsource/noto-sans/500.css';
+@import '@fontsource/noto-sans/600.css';
+@import '@fontsource/noto-sans/700.css';
+@import '@fontsource/noto-sans-tamil/400.css';
+@import '@fontsource/noto-sans-tamil/600.css';
+@import '@fontsource/noto-sans-tamil/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
+:root {
+  --font-ui: 'Noto Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Light Theme — Tamil Nadu Police Forensic Ledger */
+  --bg-canvas: #f4f6f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #edf1f6;
+  --bg-hover: #e4eaf2;
+  --border-subtle: #d8e0ea;
+  --border-strong: #b7c4d6;
+
+  --text-primary: #101828;
+  --text-secondary: #475467;
+  --text-muted: #667085;
+
+  --accent-primary: #15325b;
+  --accent-primary-hover: #1e447a;
+  --accent-on-primary: #ffffff;
+  --accent-evidence: #0f6b75;
+  --accent-evidence-bg: #e6f4f5;
+
+  --status-ready: #146c43;
+  --status-ready-bg: #e6f4ec;
+  --status-warn: #9a5b00;
+  --status-warn-bg: #fff4df;
+  --status-error: #b42318;
+  --status-error-bg: #feeceb;
+  --status-link: #6d28d9;
+  --status-link-bg: #f3edff;
+}
+
+[data-theme='dark'] {
+  /* Dark Theme — Night Shift Forensic Console */
+  --bg-canvas: #0d121a;
+  --bg-surface: #141b26;
+  --bg-subtle: #1a2332;
+  --bg-hover: #222e42;
+  --border-subtle: #253042;
+  --border-strong: #36465f;
+
+  --text-primary: #eef2f7;
+  --text-secondary: #a8b3c5;
+  --text-muted: #7b889c;
+
+  --accent-primary: #4b8bf5;
+  --accent-primary-hover: #6aa0f8;
+  --accent-on-primary: #0b1220;
+  --accent-evidence: #2dd4bf;
+  --accent-evidence-bg: #0f2c2c;
+
+  --status-ready: #34d399;
+  --status-ready-bg: #0f2a22;
+  --status-warn: #fbbf24;
+  --status-warn-bg: #2d220d;
+  --status-error: #f87171;
+  --status-error-bg: #2e1518;
+  --status-link: #a78bfa;
+  --status-link-bg: #231a3a;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.55;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}

@@ -1,0 +1,30 @@
+# Project-local tools, caches, worktrees, and skills (strictly workspace-contained)
+.tools/
+.worktrees/
+.agent-skills/
+.tmp*/
+
+# Node / pnpm / Frontend
+node_modules/
+dist/
+dist-ssr/
+coverage/
+.vite/
+playwright-report/
+test-results/
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+*.pdb
+
+# Environment & local runtime data
+.env
+.env.local
+.env.*.local
+runtime-data/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

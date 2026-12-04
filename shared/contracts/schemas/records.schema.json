@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thadayamdesk.local/contracts/records.schema.json",
+  "title": "ThadayamDesk Locked Domain JSON Schemas",
+  "$defs": {
+    "CdrRecord": {
+      "type": "object",
+      "required": [
+        "caseId",
+        "evidenceFileId",
+        "sourceRowNumber",
+        "callingNumber",
+        "calledNumber",
+        "callTimestamp",
+        "durationSeconds",
+        "callType"
+      ],
+      "properties": {
+        "caseId": { "type": "string", "format": "uuid" },
+        "evidenceFileId": { "type": "string", "format": "uuid" },
+        "sourceRowNumber": { "type": "integer", "minimum": 1 },
+        "callingNumber": { "type": "string", "minLength": 1 },
+        "calledNumber": { "type": "string", "minLength": 1 },
+        "callTimestamp": { "type": "string", "format": "date-time" },
+        "durationSeconds": { "type": "integer", "minimum": 0 },
+        "callType": { "type": "string", "enum": ["IN", "OUT", "SMS_IN", "SMS_OUT", "CF", "OTHER"] },
+        "imei": { "type": ["string", "null"], "pattern": "^\\d{14,15}$" },
+        "imsi": { "type": ["string", "null"], "pattern": "^\\d{15}$" },
+        "cellId": { "type": ["string", "null"] },
+        "towerLocation": { "type": ["string", "null"] },
+        "operator": { "type": ["string", "null"] }
+      }
+    },
+    "IpdrRecord": {
+      "type": "object",
+      "required": [
+        "caseId",
+        "evidenceFileId",
+        "sourceRowNumber",
+        "sourceIp",
+        "destinationIp",
+        "sessionStart"
+      ],
+      "properties": {
+        "caseId": { "type": "string", "format": "uuid" },
+        "evidenceFileId": { "type": "string", "format": "uuid" },
+        "sourceRowNumber": { "type": "integer", "minimum": 1 },
+        "subscriberNumber": { "type": ["string", "null"] },
+        "sourceIp": { "type": "string" },
+        "sourcePort": { "type": ["integer", "null"], "minimum": 0, "maximum": 65535 },
+        "destinationIp": { "type": "string" },
+        "destinationPort": { "type": ["integer", "null"], "minimum": 0, "maximum": 65535 },
+        "publicIp": { "type": ["string", "null"] },
+        "publicPort": { "type": ["integer", "null"], "minimum": 0, "maximum": 65535 },
+        "natType": { "type": ["string", "null"], "enum": ["IPV4_NO_NAT", "IPV4_CGNAT", "IPV6_NO_NAT", "IPV6_NAT", null] },
+        "sessionStart": { "type": "string", "format": "date-time" },
+        "sessionEnd": { "type": ["string", "null"], "format": "date-time" },
+        "dataVolumeBytes": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "CafRecord": {
+      "type": "object",
+      "required": ["caseId", "evidenceFileId", "sourceRowOrPage", "phoneNumber"],
+      "properties": {
+        "caseId": { "type": "string", "format": "uuid" },
+        "evidenceFileId": { "type": "string", "format": "uuid" },
+        "sourceRowOrPage": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "subscriberName": { "type": ["string", "null"] },
+        "fatherOrSpouseName": { "type": ["string", "null"] },
+        "dateOfBirth": { "type": ["string", "null"] },
+        "address": { "type": ["string", "null"] },
+        "idType": { "type": ["string", "null"] },
+        "idNumber": { "type": ["string", "null"] },
+        "simIccid": { "type": ["string", "null"] },
+        "imeiAtActivation": { "type": ["string", "null"] },
+        "activationDate": { "type": ["string", "null"] },
+        "operator": { "type": ["string", "null"] },
+        "circle": { "type": ["string", "null"] }
+      }
+    },
+    "BankTransactionRecord": {
+      "type": "object",
+      "required": ["caseId", "evidenceFileId", "sourceRowOrPage", "txnDate", "narration"],
+      "properties": {
+        "caseId": { "type": "string", "format": "uuid" },
+        "evidenceFileId": { "type": "string", "format": "uuid" },
+        "sourceRowOrPage": { "type": "string" },
+        "accountNumber": { "type": ["string", "null"] },
+        "bankName": { "type": ["string", "null"] },
+        "txnDate": { "type": "string", "format": "date-time" },
+        "narration": { "type": "string" },
+        "debitAmount": { "type": ["number", "null"], "minimum": 0 },
+        "creditAmount": { "type": ["number", "null"], "minimum": 0 },
+        "balanceAmount": { "type": ["number", "null"] },
+        "mode": { "type": ["string", "null"], "enum": ["UPI", "IMPS", "NEFT", "RTGS", "ATM", "POS", "CHEQUE", "CASH", "OTHER", null] },
+        "counterparty": { "type": ["string", "null"] },
+        "referenceNumber": { "type": ["string", "null"] }
+      }
+    },
+    "SourceCitation": {
+      "type": "object",
+      "required": ["citationId", "caseId", "crimeNumber", "evidenceFileId", "fileName", "sha256Hash", "recordTable", "recordId", "location"],
+      "properties": {
+        "citationId": { "type": "string" },
+        "caseId": { "type": "string", "format": "uuid" },
+        "crimeNumber": { "type": "string" },
+        "evidenceFileId": { "type": "string", "format": "uuid" },
+        "fileName": { "type": "string" },
+        "sha256Hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "recordTable": { "type": "string" },
+        "recordId": { "type": ["integer", "string"] },
+        "location": { "type": "string" },
+        "snippet": { "type": "string" },
+        "isCrossCase": { "type": "boolean" }
+      }
+    },
+    "AppError": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "messageTa": { "type": "string" },
+        "field": { "type": "string" }
+      }
+    }
+  }
+}
