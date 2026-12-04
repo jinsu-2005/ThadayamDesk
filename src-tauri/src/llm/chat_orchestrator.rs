@@ -5,10 +5,11 @@
 use chrono::{DateTime, NaiveDate, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use sha2::{Digest, Sha256};
 use sqlx::{PgPool, Row};
 use std::collections::HashMap;
 use uuid::Uuid;
+
+use crate::audit::{AuditEventInput, AuditService};
 
 use crate::contracts::{
     BankTransactionRecord, CafRecord, CaseStatus, CdrRecord, ChatMessageItem, CrossCaseMatch,
@@ -55,7 +56,8 @@ pub fn estimate_tokens(text: &str) -> usize {
     (text.chars().count() / 4).saturating_add(12)
 }
 
-/// Appends a tamper-evident hash-chained audit entry to `audit_logs` (FR-13.1, FR-15.9).
+/// Appends a tamper-evident hash-chained audit entry to `audit_logs` via the single
+/// canonical `AuditService::record_event` implementation (FR-13.1, FR-13.2, FR-15.9).
 pub async fn append_audit_event(
     pool: &PgPool,
     event_type: &str,
@@ -67,70 +69,21 @@ pub async fn append_audit_event(
     model_version: Option<&str>,
     details: Value,
 ) -> AppResult<Uuid> {
-    let mut tx = pool.begin().await?;
-    // Serialize hash-chain appends within Postgres to prevent chain forks under concurrency.
-    sqlx::query("SELECT pg_advisory_xact_lock(70420013)")
-        .execute(&mut *tx)
-        .await?;
-
-    let prev_hash: String =
-        sqlx::query_scalar("SELECT entry_hash FROM audit_logs ORDER BY id DESC LIMIT 1")
-            .fetch_optional(&mut *tx)
-            .await?
-            .unwrap_or_else(|| "0".repeat(64));
-
-    let event_id = Uuid::new_v4();
-    let created_at = Utc::now();
-    let computer_name = hostname::get()
-        .ok()
-        .and_then(|os| os.into_string().ok())
-        .unwrap_or_else(|| "localhost".to_string());
-
-    let canonical = format!(
-        "{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
-        prev_hash,
-        event_id,
-        event_type,
-        username,
-        computer_name,
-        case_id.map(|u| u.to_string()).unwrap_or_default(),
-        source_file_ref.unwrap_or_default(),
-        model_version.unwrap_or_default(),
-        details,
-        created_at.to_rfc3339()
-    );
-    let mut hasher = Sha256::new();
-    hasher.update(canonical.as_bytes());
-    let entry_hash = hex::encode(hasher.finalize());
-
-    sqlx::query(
-        r#"
-        INSERT INTO audit_logs (
-            event_id, event_type, user_id, username, user_role, computer_name,
-            case_id, source_file_ref, model_version, details_json,
-            prev_entry_hash, entry_hash, created_at
-        )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-        "#,
-    )
-    .bind(event_id)
-    .bind(event_type)
-    .bind(user_id)
-    .bind(username)
-    .bind(user_role.map(|r| r.as_db_str()))
-    .bind(&computer_name)
-    .bind(case_id)
-    .bind(source_file_ref)
-    .bind(model_version)
-    .bind(&details)
-    .bind(&prev_hash)
-    .bind(&entry_hash)
-    .bind(created_at)
-    .execute(&mut *tx)
-    .await?;
-
-    tx.commit().await?;
-    Ok(event_id)
+    let mut input = AuditEventInput::new(event_type, username).with_details(details);
+    if let (Some(uid), Some(role)) = (user_id, user_role) {
+        input = input.with_user(uid, role);
+    }
+    if let Some(cid) = case_id {
+        input = input.with_case_id(cid);
+    }
+    if let Some(src) = source_file_ref {
+        input = input.with_source_file_ref(src);
+    }
+    if let Some(mv) = model_version {
+        input = input.with_model_version(mv);
+    }
+    let record = AuditService::record_event(pool, input).await?;
+    Ok(record.event_id)
 }
 
 /// Orchestrates case-isolated chat persistence, evidence loading, LLM inference, and summarization.
