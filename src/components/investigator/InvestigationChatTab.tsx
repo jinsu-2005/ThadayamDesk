@@ -267,10 +267,10 @@ export function InvestigationChatTab({
           ))}
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
           <textarea
             className="textarea"
-            style={{ minHeight: 54, maxHeight: 120 }}
+            style={{ minHeight: 42, maxHeight: 110 }}
             placeholder={t('chatPlaceholder')}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -283,10 +283,10 @@ export function InvestigationChatTab({
             type="submit"
             className="btn btn-primary"
             disabled={sending || !input.trim()}
-            style={{ height: 54, padding: '0 16px' }}
+            style={{ height: 42, padding: '0 12px' }}
             data-testid="chat-send-btn"
           >
-            <Send size={15} />
+            <Send size={13} />
             <span>{sending ? t('chatSendingBtn') : t('chatSendBtn')}</span>
           </button>
         </form>

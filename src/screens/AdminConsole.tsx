@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
   Cpu,
@@ -20,10 +20,18 @@ import type { LlmProviderKind, ModelReleaseInfo } from '@contracts/llm';
 import type { SessionInfo, UserAccount } from '@contracts/rbac';
 import { invokeIpc, normalizeAppError } from '@/api/client';
 import { StatusBar } from '@/components/StatusBar';
-import { TopBar } from '@/components/TopBar';
+import { TopBar, type DesktopMenuGroup } from '@/components/TopBar';
 import { CreateUserModal } from '@/components/modals/CreateUserModal';
+import { HelpModal, type HelpModalMode } from '@/components/modals/HelpModal';
 import { useI18n } from '@/i18n/useI18n';
+import { useTheme } from '@/theme/useTheme';
+import {
+  copySelectionToClipboard,
+  focusPrimarySearchInput,
+  selectAllInActiveElement,
+} from '@/utils/editActions';
 import { formatTimestamp, shortHash } from '@/utils/format';
+import { closeAppWindow } from '@/utils/windowControls';
 
 type AdminSection = 'users' | 'audit' | 'anonymised' | 'models';
 
@@ -64,8 +72,10 @@ export function AdminConsole({
   onLock,
   onLogout,
 }: AdminConsoleProps) {
-  const { lang, t } = useI18n();
+  const { lang, toggleLang, t } = useI18n();
+  const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const [section, setSection] = useState<AdminSection>('audit');
+  const [helpModalMode, setHelpModalMode] = useState<HelpModalMode>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Users state
@@ -181,23 +191,26 @@ export function AdminConsole({
     }
   }
 
-  async function handleExportAudit(format: 'CSV' | 'JSON') {
-    setErrorMsg(null);
-    try {
-      const res = await invokeIpc('admin_export_audit_logs', {
-        sessionToken: session.sessionToken,
-        filter: {
-          eventType: (eventTypeFilter || undefined) as AuditEventType | undefined,
-          username: usernameFilter.trim() || undefined,
-        },
-        format,
-      });
-      setLastAuditExport(res);
-      void loadAudit();
-    } catch (err) {
-      setErrorMsg(normalizeAppError(err).message);
-    }
-  }
+  const handleExportAudit = useCallback(
+    async (format: 'CSV' | 'JSON') => {
+      setErrorMsg(null);
+      try {
+        const res = await invokeIpc('admin_export_audit_logs', {
+          sessionToken: session.sessionToken,
+          filter: {
+            eventType: (eventTypeFilter || undefined) as AuditEventType | undefined,
+            username: usernameFilter.trim() || undefined,
+          },
+          format,
+        });
+        setLastAuditExport(res);
+        void loadAudit();
+      } catch (err) {
+        setErrorMsg(normalizeAppError(err).message);
+      }
+    },
+    [session.sessionToken, eventTypeFilter, usernameFilter, loadAudit],
+  );
 
   async function handleRunAnonymisedExport() {
     setAnonExporting(true);
@@ -243,12 +256,201 @@ export function AdminConsole({
     }
   }
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        focusPrimarySearchInput();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const adminMenus = useMemo<DesktopMenuGroup[]>(
+    () => [
+      {
+        id: 'file',
+        label: t('menuFile'),
+        items: [
+          {
+            id: 'new-user',
+            label: t('menuItemNewUser'),
+            onSelect: () => {
+              setSection('users');
+              setCreateUserOpen(true);
+            },
+          },
+          { id: 'sep-afile-1', separator: true },
+          {
+            id: 'export-csv',
+            label: t('menuItemExportAuditCsv'),
+            onSelect: () => {
+              setSection('audit');
+              void handleExportAudit('CSV');
+            },
+          },
+          {
+            id: 'export-json',
+            label: t('menuItemExportAuditJson'),
+            onSelect: () => {
+              setSection('audit');
+              void handleExportAudit('JSON');
+            },
+          },
+          { id: 'sep-afile-2', separator: true },
+          {
+            id: 'lock-session',
+            label: t('menuItemLockSession'),
+            shortcut: 'Ctrl+L',
+            onSelect: onLock,
+          },
+          {
+            id: 'sign-out',
+            label: t('menuItemSignOut'),
+            onSelect: onLogout,
+          },
+          { id: 'sep-afile-3', separator: true },
+          {
+            id: 'exit',
+            label: t('menuItemExit'),
+            shortcut: 'Alt+F4',
+            onSelect: () => void closeAppWindow(),
+          },
+        ],
+      },
+      {
+        id: 'edit',
+        label: t('menuEdit'),
+        items: [
+          {
+            id: 'copy',
+            label: t('menuItemCopy'),
+            shortcut: 'Ctrl+C',
+            onSelect: copySelectionToClipboard,
+          },
+          {
+            id: 'select-all',
+            label: t('menuItemSelectAll'),
+            shortcut: 'Ctrl+A',
+            onSelect: selectAllInActiveElement,
+          },
+          { id: 'sep-aedit-1', separator: true },
+          {
+            id: 'find',
+            label: t('menuItemFind'),
+            shortcut: 'Ctrl+F',
+            onSelect: focusPrimarySearchInput,
+          },
+        ],
+      },
+      {
+        id: 'view',
+        label: t('menuView'),
+        items: [
+          {
+            id: 'nav-users',
+            label: t('adminNavUsers'),
+            checked: section === 'users',
+            onSelect: () => setSection('users'),
+          },
+          {
+            id: 'nav-audit',
+            label: t('adminNavAudit'),
+            checked: section === 'audit',
+            onSelect: () => setSection('audit'),
+          },
+          {
+            id: 'nav-anon',
+            label: t('adminNavAnon'),
+            checked: section === 'anonymised',
+            onSelect: () => setSection('anonymised'),
+          },
+          {
+            id: 'nav-models',
+            label: t('adminNavModels'),
+            checked: section === 'models',
+            onSelect: () => setSection('models'),
+          },
+          { id: 'sep-aview-1', separator: true },
+          {
+            id: 'theme-system',
+            label: t('menuItemThemeAuto'),
+            checked: themeMode === 'system',
+            onSelect: () => setThemeMode('system'),
+          },
+          {
+            id: 'theme-light',
+            label: t('menuItemThemeLight'),
+            checked: themeMode === 'light',
+            onSelect: () => setThemeMode('light'),
+          },
+          {
+            id: 'theme-dark',
+            label: t('menuItemThemeDark'),
+            checked: themeMode === 'dark',
+            onSelect: () => setThemeMode('dark'),
+          },
+          { id: 'sep-aview-2', separator: true },
+          {
+            id: 'toggle-lang',
+            label: t('menuItemToggleLang'),
+            onSelect: toggleLang,
+          },
+        ],
+      },
+      {
+        id: 'admin',
+        label: t('menuAdmin'),
+        items: [
+          {
+            id: 'adm-users',
+            label: t('adminNavUsers'),
+            onSelect: () => setSection('users'),
+          },
+          {
+            id: 'adm-audit',
+            label: t('adminNavAudit'),
+            onSelect: () => setSection('audit'),
+          },
+          {
+            id: 'adm-anon',
+            label: t('adminNavAnon'),
+            onSelect: () => setSection('anonymised'),
+          },
+          {
+            id: 'adm-models',
+            label: t('adminNavModels'),
+            onSelect: () => setSection('models'),
+          },
+        ],
+      },
+      {
+        id: 'help',
+        label: t('menuHelp'),
+        items: [
+          {
+            id: 'shortcuts',
+            label: t('menuItemShortcuts'),
+            onSelect: () => setHelpModalMode('shortcuts'),
+          },
+          { id: 'sep-ahelp-1', separator: true },
+          {
+            id: 'about',
+            label: t('menuItemAbout'),
+            onSelect: () => setHelpModalMode('about'),
+          },
+        ],
+      },
+    ],
+    [handleExportAudit, onLock, onLogout, section, setThemeMode, t, themeMode, toggleLang],
+  );
+
   return (
     <div className="app-shell" data-testid="admin-console">
       <TopBar
-        session={session}
         contextTitle={t('adminConsoleTitle')}
-        activeModelLabel={activeModelLabel}
+        menus={adminMenus}
         onLock={onLock}
         onLogout={onLogout}
       />
@@ -806,6 +1008,12 @@ export function AdminConsole({
           }));
           void loadAudit();
         }}
+      />
+
+      <HelpModal
+        mode={helpModalMode}
+        activeModelLabel={activeModelLabel}
+        onClose={() => setHelpModalMode(null)}
       />
     </div>
   );

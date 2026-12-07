@@ -220,4 +220,35 @@ describe('ThadayamDesk Desktop UI Integration Suite', () => {
       MANDATORY_REPORT_DISCLAIMER,
     );
   });
+
+  it('renders integrated Windows titlebar with File/Edit/View/Case/Help menus and caption controls', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Minimal frameless titlebar with window controls on Login screen
+    expect(screen.getByTestId('window-minimize-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('window-maximize-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('window-close-btn')).toBeInTheDocument();
+
+    // IO workspace renders File / Edit / View / Case / Help menus
+    await signInAs(user, 'io_chennai', 'Officer@123456');
+    await screen.findByTestId('investigator-workspace');
+
+    expect(screen.getByTestId('menu-file')).toBeInTheDocument();
+    expect(screen.getByTestId('menu-edit')).toBeInTheDocument();
+    expect(screen.getByTestId('menu-view')).toBeInTheDocument();
+    expect(screen.getByTestId('menu-case')).toBeInTheDocument();
+    expect(screen.getByTestId('menu-help')).toBeInTheDocument();
+    expect(screen.queryByTestId('menu-admin')).not.toBeInTheDocument();
+
+    // View -> Theme: Dark switches theme cleanly
+    await user.click(screen.getByTestId('menu-view'));
+    await user.click(screen.getByTestId('menu-item-theme-dark'));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    // Help -> About opens native About dialog
+    await user.click(screen.getByTestId('menu-help'));
+    await user.click(screen.getByTestId('menu-item-about'));
+    expect(await screen.findByTestId('about-modal')).toHaveTextContent('ThadayamDesk v0.1.0');
+  });
 });

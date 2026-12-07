@@ -43,7 +43,7 @@ export function Modal({ open, title, onClose, children, maxWidth = 540, testId }
         data-testid={testId}
       >
         <div className="card-header">
-          <h2 id={titleId} className="card-title" style={{ fontSize: 16 }}>
+          <h2 id={titleId} className="card-title" style={{ fontSize: 13.5 }}>
             {title}
           </h2>
           <button
@@ -52,7 +52,7 @@ export function Modal({ open, title, onClose, children, maxWidth = 540, testId }
             onClick={onClose}
             aria-label="Close modal"
           >
-            <X size={16} />
+            <X size={14} />
           </button>
         </div>
         {children}

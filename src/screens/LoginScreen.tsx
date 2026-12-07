@@ -4,6 +4,7 @@ import type { AppError } from '@contracts/errors';
 import type { SessionInfo } from '@contracts/rbac';
 import { invokeIpc, isTauriRuntime, normalizeAppError } from '@/api/client';
 import { BrandShieldLogo } from '@/components/BrandShieldLogo';
+import { TopBar } from '@/components/TopBar';
 import { useI18n } from '@/i18n/useI18n';
 import { useTheme } from '@/theme/useTheme';
 
@@ -42,6 +43,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
 
   return (
     <div className="login-page" data-testid="login-screen">
+      <TopBar minimal />
       <main className="login-main">
         <section className="login-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FileSpreadsheet,
   FileText,
@@ -16,7 +16,7 @@ import type { CrossCaseMatch, SourceCitation } from '@contracts/records';
 import { invokeIpc, normalizeAppError, pickEvidenceFolderNative } from '@/api/client';
 import { SourceInspectorDrawer, type InspectorTarget } from '@/components/SourceInspectorDrawer';
 import { StatusBar } from '@/components/StatusBar';
-import { TopBar } from '@/components/TopBar';
+import { TopBar, type DesktopMenuGroup } from '@/components/TopBar';
 import { CaseOverviewTab, type WorkspaceTabId } from '@/components/investigator/CaseOverviewTab';
 import { CrossCaseLinksTab } from '@/components/investigator/CrossCaseLinksTab';
 import { DataExplorerTab } from '@/components/investigator/DataExplorerTab';
@@ -25,8 +25,16 @@ import { EvidenceIntakeTab } from '@/components/investigator/EvidenceIntakeTab';
 import { InvestigationChatTab } from '@/components/investigator/InvestigationChatTab';
 import { AssignFolderModal } from '@/components/modals/AssignFolderModal';
 import { CreateCaseModal } from '@/components/modals/CreateCaseModal';
+import { HelpModal, type HelpModalMode } from '@/components/modals/HelpModal';
 import { useI18n } from '@/i18n/useI18n';
+import { useTheme } from '@/theme/useTheme';
+import {
+  copySelectionToClipboard,
+  focusPrimarySearchInput,
+  selectAllInActiveElement,
+} from '@/utils/editActions';
 import { statusPillClass, statusTranslationKey } from '@/utils/format';
+import { closeAppWindow } from '@/utils/windowControls';
 
 interface InvestigatorWorkspaceProps {
   session: SessionInfo;
@@ -50,7 +58,8 @@ export function InvestigatorWorkspace({
   onLock,
   onLogout,
 }: InvestigatorWorkspaceProps) {
-  const { t } = useI18n();
+  const { toggleLang, t } = useI18n();
+  const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const [cases, setCases] = useState<CaseSummary[]>([]);
   const [activeCaseId, setActiveCaseId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<WorkspaceTabId>('overview');
@@ -67,6 +76,7 @@ export function InvestigatorWorkspace({
 
   const [createCaseOpen, setCreateCaseOpen] = useState(false);
   const [assignFolderOpen, setAssignFolderOpen] = useState(false);
+  const [helpModalMode, setHelpModalMode] = useState<HelpModalMode>(null);
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
 
   const activeCase = cases.find((c) => c.id === activeCaseId) ?? cases[0] ?? null;
@@ -120,11 +130,16 @@ export function InvestigatorWorkspace({
     }
   }, [activeCase?.id, loadCaseDetails, refreshTick]);
 
-  // Desktop HIG keyboard shortcuts (Ctrl+1..6, Ctrl+B, Ctrl+I, Escape)
+  // Desktop HIG keyboard shortcuts (Ctrl+1..6, Ctrl+N, Ctrl+B, Ctrl+I, Ctrl+F, Escape)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey && !e.shiftKey && !e.altKey) {
         const keyLower = e.key.toLowerCase();
+        if (keyLower === 'n') {
+          e.preventDefault();
+          setCreateCaseOpen(true);
+          return;
+        }
         if (keyLower === 'b') {
           e.preventDefault();
           setSidebarOpen((prev) => !prev);
@@ -135,6 +150,11 @@ export function InvestigatorWorkspace({
           setInspectorOpen((prev) => !prev);
           return;
         }
+        if (keyLower === 'f') {
+          e.preventDefault();
+          focusPrimarySearchInput();
+          return;
+        }
         const num = Number(e.key);
         if (num >= 1 && num <= 6) {
           e.preventDefault();
@@ -142,13 +162,19 @@ export function InvestigatorWorkspace({
           return;
         }
       }
-      if (e.key === 'Escape' && !createCaseOpen && !assignFolderOpen && inspectorOpen) {
+      if (
+        e.key === 'Escape' &&
+        !createCaseOpen &&
+        !assignFolderOpen &&
+        !helpModalMode &&
+        inspectorOpen
+      ) {
         setInspectorOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [createCaseOpen, assignFolderOpen, inspectorOpen]);
+  }, [createCaseOpen, assignFolderOpen, helpModalMode, inspectorOpen]);
 
   const handleInspectRow = useCallback(
     async (recordTable: string, recordId: number, targetCaseId?: string) => {
@@ -192,7 +218,26 @@ export function InvestigatorWorkspace({
     [activeCase],
   );
 
-  async function handleAssignFolderTrigger() {
+  const applyFolderPath = useCallback(
+    async (folderPath: string) => {
+      if (!activeCase) return;
+      setWorkspaceError(null);
+      try {
+        await invokeIpc('case_assign_folder', {
+          sessionToken: session.sessionToken,
+          caseId: activeCase.id,
+          folderPath,
+        });
+        await loadCases();
+        setRefreshTick((n) => n + 1);
+      } catch (err) {
+        setWorkspaceError(normalizeAppError(err).message);
+      }
+    },
+    [activeCase, loadCases, session.sessionToken],
+  );
+
+  const handleAssignFolderTrigger = useCallback(async () => {
     if (!activeCase) return;
     const nativePath = await pickEvidenceFolderNative();
     if (nativePath) {
@@ -200,28 +245,255 @@ export function InvestigatorWorkspace({
     } else {
       setAssignFolderOpen(true);
     }
-  }
+  }, [activeCase, applyFolderPath]);
 
-  async function applyFolderPath(folderPath: string) {
-    if (!activeCase) return;
+  const handleRefreshCaseData = useCallback(async () => {
+    await loadCases();
+    setRefreshTick((n) => n + 1);
+  }, [loadCases]);
+
+  const handleMenuRescanFolder = useCallback(async () => {
+    if (!activeCase?.evidenceFolderPath) return;
+    setActiveTab('intake');
     setWorkspaceError(null);
     try {
-      await invokeIpc('case_assign_folder', {
+      await invokeIpc('evidence_scan_folder', {
         sessionToken: session.sessionToken,
         caseId: activeCase.id,
-        folderPath,
       });
-      await loadCases();
-      setRefreshTick((n) => n + 1);
+      await handleRefreshCaseData();
     } catch (err) {
       setWorkspaceError(normalizeAppError(err).message);
     }
-  }
+  }, [activeCase, handleRefreshCaseData, session.sessionToken]);
 
-  async function handleRefreshCaseData() {
-    await loadCases();
-    setRefreshTick((n) => n + 1);
-  }
+  const desktopMenus = useMemo<DesktopMenuGroup[]>(
+    () => [
+      {
+        id: 'file',
+        label: t('menuFile'),
+        items: [
+          {
+            id: 'new-case',
+            label: t('menuItemNewCase'),
+            shortcut: 'Ctrl+N',
+            onSelect: () => setCreateCaseOpen(true),
+          },
+          {
+            id: 'link-folder',
+            label: t('menuItemLinkFolder'),
+            disabled: !activeCase,
+            onSelect: () => void handleAssignFolderTrigger(),
+          },
+          { id: 'sep-file-1', separator: true },
+          {
+            id: 'lock-session',
+            label: t('menuItemLockSession'),
+            shortcut: 'Ctrl+L',
+            onSelect: onLock,
+          },
+          {
+            id: 'sign-out',
+            label: t('menuItemSignOut'),
+            onSelect: onLogout,
+          },
+          { id: 'sep-file-2', separator: true },
+          {
+            id: 'exit',
+            label: t('menuItemExit'),
+            shortcut: 'Alt+F4',
+            onSelect: () => void closeAppWindow(),
+          },
+        ],
+      },
+      {
+        id: 'edit',
+        label: t('menuEdit'),
+        items: [
+          {
+            id: 'copy',
+            label: t('menuItemCopy'),
+            shortcut: 'Ctrl+C',
+            onSelect: copySelectionToClipboard,
+          },
+          {
+            id: 'select-all',
+            label: t('menuItemSelectAll'),
+            shortcut: 'Ctrl+A',
+            onSelect: selectAllInActiveElement,
+          },
+          { id: 'sep-edit-1', separator: true },
+          {
+            id: 'find',
+            label: t('menuItemFind'),
+            shortcut: 'Ctrl+F',
+            onSelect: focusPrimarySearchInput,
+          },
+        ],
+      },
+      {
+        id: 'view',
+        label: t('menuView'),
+        items: [
+          {
+            id: 'toggle-sidebar',
+            label: t('menuItemSidebar'),
+            shortcut: 'Ctrl+B',
+            checked: sidebarOpen,
+            onSelect: () => setSidebarOpen((p) => !p),
+          },
+          {
+            id: 'toggle-inspector',
+            label: t('menuItemInspector'),
+            shortcut: 'Ctrl+I',
+            checked: inspectorOpen,
+            onSelect: () => setInspectorOpen((p) => !p),
+          },
+          { id: 'sep-view-1', separator: true },
+          {
+            id: 'tab-overview',
+            label: t('tabOverview'),
+            shortcut: 'Ctrl+1',
+            checked: activeTab === 'overview',
+            onSelect: () => setActiveTab('overview'),
+          },
+          {
+            id: 'tab-intake',
+            label: t('tabIntake'),
+            shortcut: 'Ctrl+2',
+            checked: activeTab === 'intake',
+            onSelect: () => setActiveTab('intake'),
+          },
+          {
+            id: 'tab-chat',
+            label: t('tabChat'),
+            shortcut: 'Ctrl+3',
+            checked: activeTab === 'chat',
+            onSelect: () => setActiveTab('chat'),
+          },
+          {
+            id: 'tab-explorer',
+            label: t('tabExplorer'),
+            shortcut: 'Ctrl+4',
+            checked: activeTab === 'explorer',
+            onSelect: () => setActiveTab('explorer'),
+          },
+          {
+            id: 'tab-crosscase',
+            label: t('tabCrossCase'),
+            shortcut: 'Ctrl+5',
+            checked: activeTab === 'crosscase',
+            onSelect: () => setActiveTab('crosscase'),
+          },
+          {
+            id: 'tab-documents',
+            label: t('tabDocuments'),
+            shortcut: 'Ctrl+6',
+            checked: activeTab === 'documents',
+            onSelect: () => setActiveTab('documents'),
+          },
+          { id: 'sep-view-2', separator: true },
+          {
+            id: 'theme-system',
+            label: t('menuItemThemeAuto'),
+            checked: themeMode === 'system',
+            onSelect: () => setThemeMode('system'),
+          },
+          {
+            id: 'theme-light',
+            label: t('menuItemThemeLight'),
+            checked: themeMode === 'light',
+            onSelect: () => setThemeMode('light'),
+          },
+          {
+            id: 'theme-dark',
+            label: t('menuItemThemeDark'),
+            checked: themeMode === 'dark',
+            onSelect: () => setThemeMode('dark'),
+          },
+          { id: 'sep-view-3', separator: true },
+          {
+            id: 'toggle-lang',
+            label: t('menuItemToggleLang'),
+            onSelect: toggleLang,
+          },
+        ],
+      },
+      {
+        id: 'case',
+        label: t('menuCase'),
+        items: [
+          {
+            id: 'rescan-folder',
+            label: t('menuItemRescanFolder'),
+            disabled: !activeCase?.evidenceFolderPath,
+            onSelect: () => void handleMenuRescanFolder(),
+          },
+          {
+            id: 'verify-hashes',
+            label: t('menuItemVerifyHashes'),
+            disabled: !activeCase || evidenceFiles.length === 0,
+            onSelect: () => {
+              setActiveTab('overview');
+              window.setTimeout(() => {
+                document
+                  .querySelector<HTMLButtonElement>('[data-testid="verify-hashes-btn"]')
+                  ?.click();
+              }, 30);
+            },
+          },
+          { id: 'sep-case-1', separator: true },
+          {
+            id: 'open-intake',
+            label: t('menuItemOpenIntake'),
+            onSelect: () => setActiveTab('intake'),
+          },
+          {
+            id: 'open-chat',
+            label: t('menuItemOpenChat'),
+            onSelect: () => setActiveTab('chat'),
+          },
+          {
+            id: 'open-docs',
+            label: t('menuItemOpenDocs'),
+            onSelect: () => setActiveTab('documents'),
+          },
+        ],
+      },
+      {
+        id: 'help',
+        label: t('menuHelp'),
+        items: [
+          {
+            id: 'shortcuts',
+            label: t('menuItemShortcuts'),
+            onSelect: () => setHelpModalMode('shortcuts'),
+          },
+          { id: 'sep-help-1', separator: true },
+          {
+            id: 'about',
+            label: t('menuItemAbout'),
+            onSelect: () => setHelpModalMode('about'),
+          },
+        ],
+      },
+    ],
+    [
+      activeCase,
+      activeTab,
+      evidenceFiles.length,
+      handleAssignFolderTrigger,
+      handleMenuRescanFolder,
+      inspectorOpen,
+      onLock,
+      onLogout,
+      setThemeMode,
+      sidebarOpen,
+      t,
+      themeMode,
+      toggleLang,
+    ],
+  );
 
   const contextTitle = activeCase
     ? `${activeCase.crimeNumber} — ${activeCase.policeStation}`
@@ -239,9 +511,8 @@ export function InvestigatorWorkspace({
   return (
     <div className="app-shell" data-testid="investigator-workspace">
       <TopBar
-        session={session}
         contextTitle={contextTitle}
-        activeModelLabel={activeModelLabel}
+        menus={desktopMenus}
         showSidebarToggle
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((p) => !p)}
@@ -504,6 +775,12 @@ export function InvestigatorWorkspace({
         initialPath={activeCase?.evidenceFolderPath ?? ''}
         onClose={() => setAssignFolderOpen(false)}
         onConfirmPath={(folderPath) => void applyFolderPath(folderPath)}
+      />
+
+      <HelpModal
+        mode={helpModalMode}
+        activeModelLabel={activeModelLabel}
+        onClose={() => setHelpModalMode(null)}
       />
     </div>
   );
