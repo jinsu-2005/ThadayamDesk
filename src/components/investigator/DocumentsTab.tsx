@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { FileCheck, FilePlus2, FileText, Info, MailWarning, ShieldCheck } from 'lucide-react';
+import { FileCheck, FilePlus2, FileText, ShieldCheck } from 'lucide-react';
 import type { CaseSummary } from '@contracts/cases';
 import type {
   DocumentCategory,
@@ -295,14 +295,13 @@ export function DocumentsTab({ sessionToken, user, activeCase }: DocumentsTabPro
             <div className="field-group">
               <span className="field-label">{t('docFormatsLabel')}</span>
               {category === 'EMAIL_DRAFT' ? (
-                <div className="callout callout-info" style={{ fontSize: 12 }}>
-                  <MailWarning size={15} style={{ flexShrink: 0, marginTop: 1 }} />
-                  <span>{t('emailNoSendNotice')}</span>
+                <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                  {t('emailNoSendNotice')}
                 </div>
               ) : (
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                   <label
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}
                   >
                     <input
                       type="checkbox"
@@ -312,7 +311,7 @@ export function DocumentsTab({ sessionToken, user, activeCase }: DocumentsTabPro
                     <span className="mono">DOCX</span>
                   </label>
                   <label
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}
                   >
                     <input
                       type="checkbox"
@@ -323,12 +322,6 @@ export function DocumentsTab({ sessionToken, user, activeCase }: DocumentsTabPro
                   </label>
                 </div>
               )}
-            </div>
-
-            {/* FR-4.3 Policy Callout */}
-            <div className="callout callout-info" style={{ fontSize: 12 }}>
-              <Info size={15} style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>{category === 'REPORT' ? t('reportRuleNotice') : t('letterRuleNotice')}</span>
             </div>
 
             {selectedTemplate && selectedTemplate.placeholders.length > 0 && (

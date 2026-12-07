@@ -19,6 +19,7 @@ import type {
 import type { LlmProviderKind, ModelReleaseInfo } from '@contracts/llm';
 import type { SessionInfo, UserAccount } from '@contracts/rbac';
 import { invokeIpc, normalizeAppError } from '@/api/client';
+import { StatusBar } from '@/components/StatusBar';
 import { TopBar } from '@/components/TopBar';
 import { CreateUserModal } from '@/components/modals/CreateUserModal';
 import { useI18n } from '@/i18n/useI18n';
@@ -297,14 +298,31 @@ export function AdminConsole({
             </button>
           </nav>
 
-          {/* Prominent FR-1.3 Backend RBAC Status Box */}
+          {/* Subtle Admin Scope Note */}
           <div
-            className="callout callout-error"
-            style={{ flexDirection: 'column', gap: 6, fontSize: 12 }}
+            style={{
+              padding: '8px 9px',
+              borderRadius: 4,
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--border-subtle)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 3,
+              fontSize: 11,
+              color: 'var(--text-secondary)',
+            }}
             data-testid="admin-rbac-notice"
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700 }}>
-              <ShieldAlert size={15} />
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5,
+                fontWeight: 600,
+                color: 'var(--text-primary)',
+              }}
+            >
+              <ShieldAlert size={13} color="var(--text-secondary)" />
               <span>{t('adminRbacBoxTitle')}</span>
             </div>
             <span>{t('adminRbacBoxBody')}</span>
@@ -418,25 +436,31 @@ export function AdminConsole({
             {section === 'audit' && (
               <section className="card" data-testid="admin-audit-view">
                 <div className="card-header">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <h2 className="card-title">{t('adminAuditTitle')}</h2>
                     <span
                       className={`pill ${chainVerified ? 'pill-ready' : 'pill-error'}`}
                       data-testid="audit-chain-badge"
                     >
-                      <ShieldCheck size={13} />
+                      <ShieldCheck size={12} />
                       <span>{chainVerified ? t('chainVerifiedPill') : t('chainBrokenPill')}</span>
+                    </span>
+                    <span
+                      style={{ fontSize: 11, color: 'var(--text-muted)' }}
+                      data-testid="audit-readonly-notice"
+                    >
+                      {t('auditReadOnlyNotice')}
                     </span>
                   </div>
 
-                  <div style={{ display: 'flex', gap: 8 }}>
+                  <div style={{ display: 'flex', gap: 6 }}>
                     <button
                       type="button"
                       className="btn btn-sm"
                       onClick={() => void handleExportAudit('CSV')}
                       data-testid="audit-export-csv-btn"
                     >
-                      <Download size={14} />
+                      <Download size={13} />
                       <span>{t('exportCsvBtn')}</span>
                     </button>
                     <button
@@ -445,15 +469,10 @@ export function AdminConsole({
                       onClick={() => void handleExportAudit('JSON')}
                       data-testid="audit-export-json-btn"
                     >
-                      <Download size={14} />
+                      <Download size={13} />
                       <span>{t('exportJsonBtn')}</span>
                     </button>
                   </div>
-                </div>
-
-                <div className="callout callout-info" data-testid="audit-readonly-notice">
-                  <ShieldCheck size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>{t('auditReadOnlyNotice')}</span>
                 </div>
 
                 {lastAuditExport && (
@@ -772,6 +791,8 @@ export function AdminConsole({
           </div>
         </main>
       </div>
+
+      <StatusBar session={session} activeModelLabel={activeModelLabel} />
 
       <CreateUserModal
         open={createUserOpen}

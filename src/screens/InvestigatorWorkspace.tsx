@@ -15,6 +15,7 @@ import type { SessionInfo } from '@contracts/rbac';
 import type { CrossCaseMatch, SourceCitation } from '@contracts/records';
 import { invokeIpc, normalizeAppError, pickEvidenceFolderNative } from '@/api/client';
 import { SourceInspectorDrawer, type InspectorTarget } from '@/components/SourceInspectorDrawer';
+import { StatusBar } from '@/components/StatusBar';
 import { TopBar } from '@/components/TopBar';
 import { CaseOverviewTab, type WorkspaceTabId } from '@/components/investigator/CaseOverviewTab';
 import { CrossCaseLinksTab } from '@/components/investigator/CrossCaseLinksTab';
@@ -55,7 +56,7 @@ export function InvestigatorWorkspace({
   const [activeTab, setActiveTab] = useState<WorkspaceTabId>('overview');
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [inspectorLoading, setInspectorLoading] = useState(false);
   const [inspectorTarget, setInspectorTarget] = useState<InspectorTarget>(null);
 
@@ -342,9 +343,6 @@ export function InvestigatorWorkspace({
                   <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                     {t('readOnlyNotice')}
                   </div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                    {t('excludedOutputNotice')}
-                  </div>
                   <button
                     type="button"
                     className="btn btn-sm"
@@ -479,7 +477,7 @@ export function InvestigatorWorkspace({
           )}
         </main>
 
-        {/* Collapsible Right Source Inspector Drawer (320px) */}
+        {/* Collapsible Right Source Inspector Drawer */}
         <SourceInspectorDrawer
           open={inspectorOpen}
           loading={inspectorLoading}
@@ -487,6 +485,8 @@ export function InvestigatorWorkspace({
           onClose={() => setInspectorOpen(false)}
         />
       </div>
+
+      <StatusBar session={session} activeModelLabel={activeModelLabel} />
 
       <CreateCaseModal
         open={createCaseOpen}

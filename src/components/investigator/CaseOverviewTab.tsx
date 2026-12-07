@@ -1,13 +1,5 @@
 import { useState } from 'react';
-import {
-  CheckCircle2,
-  FileText,
-  FolderSearch,
-  GitCompare,
-  MessageSquareText,
-  ShieldCheck,
-  XCircle,
-} from 'lucide-react';
+import { CheckCircle2, GitCompare, ShieldCheck, XCircle } from 'lucide-react';
 import type {
   CaseStatus,
   CaseSummary,
@@ -95,20 +87,23 @@ export function CaseOverviewTab({
 
       {crossCaseCount > 0 && (
         <div
-          className="callout callout-link"
-          style={{ justifyContent: 'space-between', alignItems: 'center' }}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            padding: '6px 10px',
+            borderRadius: 4,
+            background: 'var(--status-link-bg)',
+            border: '1px solid var(--status-link)',
+            fontSize: 12,
+          }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <GitCompare size={18} color="var(--status-link)" />
-            <div>
-              <strong>{t('crossCaseAlertTitle')}</strong>
-              <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                <span className="mono" style={{ fontWeight: 700 }}>
-                  {crossCaseCount}
-                </span>{' '}
-                {t('crossCaseAlertBody')}
-              </div>
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <GitCompare size={14} color="var(--status-link)" />
+            <span>
+              <strong className="mono">{crossCaseCount}</strong> {t('crossCaseAlertBody')}
+            </span>
           </div>
           <button
             type="button"
@@ -257,34 +252,6 @@ export function CaseOverviewTab({
               </table>
             </div>
           )}
-
-          <div>
-            <div className="sidebar-heading" style={{ marginBottom: 6 }}>
-              {t('quickActionsTitle')}
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <button type="button" className="btn btn-sm" onClick={() => onNavigateTab('intake')}>
-                <FolderSearch size={14} />
-                <span>{t('goToIntakeBtn')}</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                onClick={() => onNavigateTab('chat')}
-              >
-                <MessageSquareText size={14} />
-                <span>{t('goToChatBtn')}</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => onNavigateTab('documents')}
-              >
-                <FileText size={14} />
-                <span>{t('goToDocsBtn')}</span>
-              </button>
-            </div>
-          </div>
         </section>
       </div>
 

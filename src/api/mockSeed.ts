@@ -290,8 +290,7 @@ export function createInitialMockSeed(): MockSeedState {
       detectedRecordType: 'CAF',
       confirmedRecordType: 'CAF',
       status: 'NEEDS_OCR',
-      skipReason:
-        'Scanned image-only PDF detected — queued for offline OCR verification before structured import (FR-3.5).',
+      skipReason: 'Scanned PDF — OCR required before import.',
       rowsRead: 0,
       rowsImported: 0,
       rowsRejected: 0,
@@ -311,8 +310,7 @@ export function createInitialMockSeed(): MockSeedState {
       detectedRecordType: 'OTHER',
       confirmedRecordType: 'OTHER',
       status: 'UNSUPPORTED',
-      skipReason:
-        'Unsupported binary file format (.bin) — preserved read-only and excluded from parsing (FR-3.5).',
+      skipReason: 'Unsupported binary format (.bin) — excluded from parsing.',
       rowsRead: 0,
       rowsImported: 0,
       rowsRejected: 0,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { AlertTriangle, Ban, FileSearch, Scale, Send, ShieldCheck, Sparkles } from 'lucide-react';
+import { AlertTriangle, Ban, FileSearch, Scale, Send, ShieldCheck } from 'lucide-react';
 import type { CaseSummary } from '@contracts/cases';
 import {
   MANDATORY_LEGAL_ADVISORY_DISCLAIMER,
@@ -111,21 +111,12 @@ export function InvestigationChatTab({
           : 'Show all night calls between 02:00 and 04:00 AM',
     },
     {
-      label: t('chipFollowUp'),
-      prompt:
-        lang === 'ta' ? 'கடந்த மாதம் அதே எண்ணில் அழைப்புகள் உள்ளதா?' : 'And the same number last month?',
-    },
-    {
       label: t('chipWhatNext'),
       prompt: lang === 'ta' ? 'அடுத்த கட்ட விசாரணை என்ன?' : 'What next? Suggest investigative leads.',
     },
     {
       label: t('chipSummarize'),
       prompt: lang === 'ta' ? 'இந்த வழக்கின் ஆதாரச் சுருக்கம் தாருங்கள்' : 'Summarize all case evidence.',
-    },
-    {
-      label: t('chipDraftNotice'),
-      prompt: 'Generate notice to Airtel Nodal Officer for 9840144210',
     },
     {
       label: t('chipLegalAdvisory'),
@@ -138,43 +129,23 @@ export function InvestigationChatTab({
 
   return (
     <div className="chat-layout" data-testid="tab-chat">
-      <div
-        style={{
-          padding: '8px 14px',
-          background: 'var(--bg-surface)',
-          borderBottom: '1px solid var(--border-subtle)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 8,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Sparkles size={15} color="var(--accent-evidence)" />
-          <strong style={{ fontSize: 13 }}>{t('chatTitle')}</strong>
-          <span className="pill pill-neutral mono">{activeCase.crimeNumber}</span>
-        </div>
-        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-          {t('chatIsolationNote')}
-        </span>
-      </div>
-
       <div className="chat-messages" data-testid="chat-messages-list">
         {loadingHistory && (
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Loading case chat...</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Loading chat...</div>
         )}
 
         {!loadingHistory && messages.length === 0 && (
           <div
-            className="card"
-            style={{ maxWidth: 680, alignSelf: 'center', marginTop: 24 }}
+            style={{
+              alignSelf: 'center',
+              marginTop: 48,
+              textAlign: 'center',
+              color: 'var(--text-muted)',
+              fontSize: 12,
+            }}
             data-testid="chat-empty-state"
           >
-            <strong style={{ fontSize: 14 }}>{activeCase.crimeNumber}</strong>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
-              {t('chatEmptyState')}
-            </p>
+            {t('chatEmptyState')}
           </div>
         )}
 

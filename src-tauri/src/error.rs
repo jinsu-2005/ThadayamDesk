@@ -70,9 +70,9 @@ impl AppError {
     pub fn forbidden_role(action: &str) -> Self {
         Self::new(
             ErrorCode::AuthForbiddenRole,
-            format!("Role is not permitted to perform action '{action}' (FR-1.3)."),
+            format!("Role is not permitted to perform action '{action}'."),
         )
-        .with_ta("இந்தச் செயலைச் செய்ய உங்கள் பயனர் பங்கிற்கு அனுமதி இல்லை (FR-1.3).")
+        .with_ta("இந்தச் செயலைச் செய்ய உங்கள் பயனர் பங்கிற்கு அனுமதி இல்லை.")
     }
 
     pub fn validation(field: &str, message: impl Into<String>) -> Self {

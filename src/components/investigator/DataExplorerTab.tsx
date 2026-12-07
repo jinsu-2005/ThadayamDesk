@@ -185,11 +185,6 @@ export function DataExplorerTab({
   return (
     <div className="tab-content-scroll" data-testid="tab-explorer">
       <div className="card">
-        <div className="card-header">
-          <h2 className="card-title">{t('explorerTitle')}</h2>
-          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{t('rowClickHint')}</span>
-        </div>
-
         <div className="subtab-bar" role="tablist" aria-label="Data Explorer categories">
           <button
             type="button"
@@ -609,9 +604,22 @@ export function DataExplorerTab({
 
         {/* PATTERNS & SUSPECT PROFILE SUB-TAB */}
         {subTab === 'patterns' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div className="callout callout-warn" data-testid="patterns-disclaimer-banner">
-              <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '5px 8px',
+                borderRadius: 4,
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border-subtle)',
+                fontSize: 11,
+                color: 'var(--text-secondary)',
+              }}
+              data-testid="patterns-disclaimer-banner"
+            >
+              <AlertTriangle size={13} color="var(--status-warn)" style={{ flexShrink: 0 }} />
               <span>{t('patternDisclaimerBanner')}</span>
             </div>
 

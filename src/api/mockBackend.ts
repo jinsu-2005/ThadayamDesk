@@ -592,7 +592,7 @@ export class MockThadayamBackend {
     const cdrs = this.state.cdrRecords.filter((r) => r.caseId === caseId);
     const ipdrs = this.state.ipdrRecords.filter((r) => r.caseId === caseId);
     const banks = this.state.bankRecords.filter((r) => r.caseId === caseId);
-    const disclaimer = 'Indicator for IO verification — not a conclusion of guilt (FR-8.6).';
+    const disclaimer = 'Indicator for IO verification — not a conclusion of guilt.';
     const indicators: PatternIndicator[] = [];
 
     const nightCalls = cdrs.filter((r) => {
@@ -1342,7 +1342,7 @@ export class MockThadayamBackend {
       if (trimmed.toLowerCase() === found.outputFolderPath.toLowerCase()) {
         throw makeError(
           'EVIDENCE_READ_ONLY_VIOLATION',
-          'Evidence folder cannot be the same as the generated output folder (FR-12.6).',
+          'Evidence folder cannot be the same as the generated output folder.',
           'ஆதாரக் கோப்புறையும் வெளியீட்டுக் கோப்புறையும் ஒன்றாக இருக்க முடியாது.',
         );
       }
@@ -1385,7 +1385,7 @@ export class MockThadayamBackend {
           detectedRecordType: 'OTHER',
           confirmedRecordType: 'OTHER',
           status: 'UNSUPPORTED',
-          skipReason: 'Unsupported binary format (.bin) — skipped read-only (FR-3.5).',
+          skipReason: 'Unsupported binary format (.bin) — excluded from parsing.',
           rowsRead: 0,
           rowsImported: 0,
           rowsRejected: 0,
@@ -1535,7 +1535,7 @@ export class MockThadayamBackend {
             {
               rowNumber: 5,
               rawExcerpt: ',MISSING_DATE_TXN,12000,,15910',
-              reason: 'Missing mandatory transaction timestamp (FR-5.6)',
+              reason: 'Missing mandatory transaction timestamp',
             },
           ];
           rowsRejected = rejectedRows.length;

@@ -559,9 +559,7 @@ fn inspect_spreadsheet_readonly(
             file_format: EvidenceFileFormat::Unsupported,
             detected_record_type: EvidenceRecordType::Other,
             status: EvidenceFileStatus::Unsupported,
-            skip_reason: Some(format!(
-                "Unreadable or corrupted spreadsheet file: {err} (FR-3.5)."
-            )),
+            skip_reason: Some(format!("Unreadable or corrupted spreadsheet file: {err}.")),
         },
     }
 }
@@ -574,7 +572,7 @@ fn inspect_pdf_readonly(path: &Path, file_name: &str) -> FileInspection {
                 file_format: EvidenceFileFormat::Unsupported,
                 detected_record_type: EvidenceRecordType::Other,
                 status: EvidenceFileStatus::Unsupported,
-                skip_reason: Some(format!("Unreadable or encrypted PDF file: {err} (FR-3.5).")),
+                skip_reason: Some(format!("Unreadable or encrypted PDF file: {err}.")),
             };
         }
     };
@@ -585,7 +583,7 @@ fn inspect_pdf_readonly(path: &Path, file_name: &str) -> FileInspection {
             file_format: EvidenceFileFormat::Unsupported,
             detected_record_type: EvidenceRecordType::Other,
             status: EvidenceFileStatus::Unsupported,
-            skip_reason: Some("PDF contains zero readable pages (FR-3.5).".to_string()),
+            skip_reason: Some("PDF contains zero readable pages.".to_string()),
         };
     }
 
@@ -617,7 +615,7 @@ fn inspect_pdf_readonly(path: &Path, file_name: &str) -> FileInspection {
             detected_record_type: record_type,
             status: EvidenceFileStatus::NeedsOcr,
             skip_reason: Some(
-                "Scanned PDF has no extractable text layer; requires OCR before parsing (FR-6.1)."
+                "Scanned PDF has no extractable text layer; requires OCR before parsing."
                     .to_string(),
             ),
         }

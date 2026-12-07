@@ -85,7 +85,7 @@ export function EvidenceIntakeTab({
         caseId: activeCase.id,
       });
       setScanNotice(
-        `Scanned ${scan.totalFiles} files (${scan.readyCount} supported, ${scan.needsOcrCount} OCR required, ${scan.unsupportedCount} unsupported). Output folder excluded.`,
+        `Scanned ${scan.totalFiles} files (${scan.readyCount} ready, ${scan.needsOcrCount} OCR, ${scan.unsupportedCount} unsupported).`,
       );
       await onRefreshCaseData();
     } catch (err) {
@@ -285,11 +285,11 @@ export function EvidenceIntakeTab({
                           </span>
                         ) : file.status === 'PARSED' ? (
                           <span className="mono">
-                            Read: {file.rowsRead} | Imported: {file.rowsImported} | Rejected:{' '}
-                            {file.rowsRejected}
+                            {file.rowsImported} / {file.rowsRead}
+                            {file.rowsRejected > 0 ? ` (${file.rowsRejected} rejected)` : ''}
                           </span>
                         ) : (
-                          <span>Ready for explicit parse selection</span>
+                          <span style={{ color: 'var(--text-muted)' }}>—</span>
                         )}
                       </td>
                     </tr>

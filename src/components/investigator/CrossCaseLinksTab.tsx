@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileSearch, GitCompare, ShieldAlert } from 'lucide-react';
+import { FileSearch, GitCompare } from 'lucide-react';
 import type { CrossCaseMatch, IndicatorType, SourceCitation } from '@contracts/records';
 import { useI18n } from '@/i18n/useI18n';
 
@@ -27,16 +27,17 @@ export function CrossCaseLinksTab({ matches, onInspectCitation }: CrossCaseLinks
     <div className="tab-content-scroll" data-testid="tab-crosscase">
       <div className="card">
         <div className="card-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <GitCompare size={17} color="var(--status-link)" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <GitCompare size={15} color="var(--status-link)" />
             <h2 className="card-title">{t('crossCaseTitle')}</h2>
+            <span
+              style={{ fontSize: 11, color: 'var(--text-muted)' }}
+              data-testid="crosscase-isolation-banner"
+            >
+              {t('crossCaseIsolationBanner')}
+            </span>
           </div>
           <span className="pill pill-link mono">{filtered.length} matches</span>
-        </div>
-
-        <div className="callout callout-info" data-testid="crosscase-isolation-banner">
-          <ShieldAlert size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-          <span>{t('crossCaseIsolationBanner')}</span>
         </div>
 
         <div className="filter-strip" role="group" aria-label="Filter cross-case indicators">

@@ -19,9 +19,7 @@ interface TopBarProps {
 }
 
 export function TopBar({
-  session,
   contextTitle,
-  activeModelLabel,
   showSidebarToggle,
   sidebarOpen,
   onToggleSidebar,
@@ -44,50 +42,37 @@ export function TopBar({
         {showSidebarToggle && onToggleSidebar && (
           <button
             type="button"
-            className="btn btn-ghost btn-icon"
+            className={`tool-btn ${sidebarOpen ? 'active' : ''}`}
             onClick={onToggleSidebar}
             aria-label={t('toggleSidebar')}
             aria-pressed={sidebarOpen}
             title={t('toggleSidebar')}
             data-testid="toggle-sidebar-btn"
           >
-            <PanelLeft size={16} />
+            <PanelLeft size={15} />
           </button>
         )}
 
         <div className="brand-lockup">
-          <BrandShieldLogo size={22} />
+          <BrandShieldLogo size={18} />
           <span>{t('appName')}</span>
         </div>
 
         <span className="topbar-divider" />
 
-        <span className="topbar-context" data-testid="topbar-context-title" title={contextTitle}>
+        <span
+          className="topbar-context mono"
+          data-testid="topbar-context-title"
+          title={contextTitle}
+        >
           {contextTitle}
         </span>
       </div>
 
       <div className="topbar-right">
-        <span className="pill pill-offline mono" data-testid="offline-badge">
-          <span className="dot-live" />
-          {t('offlineBadge')}
-        </span>
-
-        <span
-          className={`pill ${session.user.role === 'IO' ? 'pill-role-io' : 'pill-role-admin'}`}
-          data-testid="role-badge"
-          title={`${session.user.fullName} (${session.user.username})`}
-        >
-          {session.user.role === 'IO' ? t('roleIo') : t('roleAdmin')}
-        </span>
-
-        <span className="pill pill-model mono" data-testid="model-badge" title="Active Local Model">
-          {activeModelLabel}
-        </span>
-
         <button
           type="button"
-          className="btn btn-sm"
+          className="tool-btn"
           onClick={toggleLang}
           data-testid="lang-toggle-btn"
           aria-label="Toggle English and Tamil language"
@@ -98,10 +83,11 @@ export function TopBar({
 
         <button
           type="button"
-          className="btn btn-sm"
+          className="tool-btn"
           onClick={cycleMode}
           data-testid="theme-toggle-btn"
           aria-label={`Theme mode: ${themeLabel}`}
+          title={`Theme: ${themeLabel}`}
         >
           <ThemeIcon size={14} />
           <span>{themeLabel}</span>
@@ -110,23 +96,25 @@ export function TopBar({
         {showInspectorToggle && onToggleInspector && (
           <button
             type="button"
-            className="btn btn-ghost btn-icon"
+            className={`tool-btn ${inspectorOpen ? 'active' : ''}`}
             onClick={onToggleInspector}
             aria-label={t('toggleInspector')}
             aria-pressed={inspectorOpen}
             title={t('toggleInspector')}
             data-testid="toggle-inspector-btn"
           >
-            <PanelRight size={16} />
+            <PanelRight size={15} />
           </button>
         )}
 
+        <span className="topbar-divider" />
+
         <button
           type="button"
-          className="btn btn-sm"
+          className="tool-btn"
           onClick={onLock}
           data-testid="lock-btn"
-          title="Ctrl+L"
+          title="Lock (Ctrl+L)"
         >
           <Lock size={14} />
           <span>{t('lockBtn')}</span>
@@ -134,9 +122,10 @@ export function TopBar({
 
         <button
           type="button"
-          className="btn btn-sm btn-ghost"
+          className="tool-btn"
           onClick={onLogout}
           data-testid="signout-btn"
+          title={t('signOutBtn')}
         >
           <LogOut size={14} />
           <span>{t('signOutBtn')}</span>

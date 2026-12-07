@@ -124,10 +124,12 @@ test.describe('Browser Agent 4 — Visual, Accessibility & Offline Cross-Platfor
       await page.getByTestId('toggle-sidebar-btn').click();
       await expect(page.getByTestId('left-sidebar')).toBeVisible();
 
-      await page.getByTestId('toggle-inspector-btn').click();
+      // Inspector starts collapsed by default for unobstructed workspace; toggles open & closed cleanly
       await expect(page.getByTestId('source-inspector-drawer')).toHaveCount(0);
       await page.getByTestId('toggle-inspector-btn').click();
       await expect(page.getByTestId('source-inspector-drawer')).toBeVisible();
+      await page.getByTestId('toggle-inspector-btn').click();
+      await expect(page.getByTestId('source-inspector-drawer')).toHaveCount(0);
 
       // Strict hygiene assertions: ZERO external network calls, ZERO console/page errors
       expect(externalRequests).toEqual([]);

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { AlertCircle, Languages, Monitor, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { AlertCircle, Languages, Monitor, Moon, Sun } from 'lucide-react';
 import type { AppError } from '@contracts/errors';
 import type { SessionInfo } from '@contracts/rbac';
 import { invokeIpc, isTauriRuntime, normalizeAppError } from '@/api/client';
@@ -42,71 +42,28 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
 
   return (
     <div className="login-page" data-testid="login-screen">
-      <header className="topbar">
-        <div className="topbar-left">
-          <div className="brand-lockup">
-            <BrandShieldLogo size={22} />
-            <span>{t('appName')}</span>
-          </div>
-          <span className="topbar-divider" />
-          <span className="topbar-context">{t('orgName')}</span>
-        </div>
-
-        <div className="topbar-right">
-          <span className="pill pill-offline mono">
-            <span className="dot-live" />
-            {t('offlineBadge')}
-          </span>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={toggleLang}
-            data-testid="login-lang-toggle"
-          >
-            <Languages size={14} />
-            <span>{lang === 'en' ? 'EN / தமிழ்' : 'தமிழ் / EN'}</span>
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={cycleMode}
-            data-testid="login-theme-toggle"
-          >
-            <ThemeIcon size={14} />
-            <span>{themeLabel}</span>
-          </button>
-        </div>
-      </header>
-
       <main className="login-main">
         <section className="login-card">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <BrandShieldLogo size={38} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <BrandShieldLogo size={32} />
             <div>
-              <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{t('appName')}</h1>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{t('orgName')}</div>
+              <h1 style={{ margin: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.25 }}>
+                {t('appName')}
+              </h1>
+              <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{t('orgName')}</div>
             </div>
-          </div>
-
-          <div>
-            <h2 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700 }}>
-              {t('loginHeading')}
-            </h2>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
-              {t('loginSubheading')}
-            </p>
           </div>
 
           {error && (
             <div className="callout callout-error" role="alert" data-testid="login-error">
-              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
               <span>{lang === 'ta' && error.messageTa ? error.messageTa : error.message}</span>
             </div>
           )}
 
           <form
             onSubmit={handleSubmit}
-            style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
           >
             <div className="field-group">
               <label htmlFor="login-username" className="field-label">
@@ -117,6 +74,7 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
                 name="username"
                 type="text"
                 autoComplete="username"
+                autoFocus
                 className="input"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -147,24 +105,68 @@ export function LoginScreen({ onLoginSuccess }: LoginScreenProps) {
               className="btn btn-primary"
               disabled={submitting}
               data-testid="login-submit-btn"
-              style={{ marginTop: 4, padding: '9px 14px' }}
+              style={{ marginTop: 4, padding: '7px 12px' }}
             >
-              <ShieldCheck size={16} />
               <span>{submitting ? t('signingInBtn') : t('signInBtn')}</span>
             </button>
           </form>
 
           {!isTauriRuntime() && (
             <div
-              className="callout callout-info"
-              style={{ flexDirection: 'column', gap: 4, fontSize: 12 }}
+              style={{
+                padding: '7px 9px',
+                borderRadius: 4,
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--border-subtle)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+                fontSize: 11,
+                color: 'var(--text-secondary)',
+              }}
               data-testid="preview-credentials-box"
             >
-              <strong>{t('previewCredentialsTitle')}</strong>
               <span className="mono">{t('previewIoHint')}</span>
               <span className="mono">{t('previewAdminHint')}</span>
             </div>
           )}
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingTop: 8,
+              borderTop: '1px solid var(--border-subtle)',
+              fontSize: 11,
+              color: 'var(--text-muted)',
+            }}
+          >
+            <span className="status-item mono">
+              <span className="dot-live" />
+              <span>{t('offlineBadge')}</span>
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <button
+                type="button"
+                className="tool-btn"
+                onClick={toggleLang}
+                data-testid="login-lang-toggle"
+              >
+                <Languages size={13} />
+                <span>{lang === 'en' ? 'EN / தமிழ்' : 'தமிழ் / EN'}</span>
+              </button>
+              <button
+                type="button"
+                className="tool-btn"
+                onClick={cycleMode}
+                data-testid="login-theme-toggle"
+              >
+                <ThemeIcon size={13} />
+                <span>{themeLabel}</span>
+              </button>
+            </div>
+          </div>
         </section>
       </main>
     </div>

@@ -9,64 +9,64 @@
 @import '@fontsource/jetbrains-mono/500.css';
 
 :root {
-  --font-ui: 'Noto Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+  --font-ui: 'Noto Sans', 'Noto Sans Tamil', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* Light Theme — Tamil Nadu Police Forensic Ledger */
-  --bg-canvas: #f4f6f9;
+  /* Light Theme — Native Windows Forensic Workstation */
+  --bg-canvas: #f3f5f8;
   --bg-surface: #ffffff;
-  --bg-subtle: #edf1f6;
-  --bg-hover: #e4eaf2;
-  --border-subtle: #d8e0ea;
-  --border-strong: #b7c4d6;
+  --bg-subtle: #ebeff4;
+  --bg-hover: #e2e8f0;
+  --border-subtle: #d4dce6;
+  --border-strong: #b4c0d0;
 
-  --text-primary: #101828;
-  --text-secondary: #475467;
-  --text-muted: #667085;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
 
   --accent-primary: #15325b;
   --accent-primary-hover: #1e447a;
   --accent-on-primary: #ffffff;
-  --accent-evidence: #0f6b75;
-  --accent-evidence-bg: #e6f4f5;
+  --accent-evidence: #0e6872;
+  --accent-evidence-bg: #e7f4f5;
 
-  --status-ready: #146c43;
-  --status-ready-bg: #e6f4ec;
-  --status-warn: #9a5b00;
-  --status-warn-bg: #fff4df;
+  --status-ready: #156d44;
+  --status-ready-bg: #e7f4ec;
+  --status-warn: #945700;
+  --status-warn-bg: #fef4e0;
   --status-error: #b42318;
-  --status-error-bg: #feeceb;
-  --status-link: #6d28d9;
-  --status-link-bg: #f3edff;
+  --status-error-bg: #fdecec;
+  --status-link: #5b21b6;
+  --status-link-bg: #f3eeff;
 }
 
 [data-theme='dark'] {
-  /* Dark Theme — Night Shift Forensic Console */
-  --bg-canvas: #0d121a;
-  --bg-surface: #141b26;
-  --bg-subtle: #1a2332;
-  --bg-hover: #222e42;
-  --border-subtle: #253042;
-  --border-strong: #36465f;
+  /* Dark Theme — Native Night-Shift Forensic Workstation */
+  --bg-canvas: #11161f;
+  --bg-surface: #171e29;
+  --bg-subtle: #1d2635;
+  --bg-hover: #253145;
+  --border-subtle: #283344;
+  --border-strong: #394860;
 
-  --text-primary: #eef2f7;
-  --text-secondary: #a8b3c5;
-  --text-muted: #7b889c;
+  --text-primary: #e8edf4;
+  --text-secondary: #a1aebf;
+  --text-muted: #75849a;
 
   --accent-primary: #4b8bf5;
   --accent-primary-hover: #6aa0f8;
   --accent-on-primary: #0b1220;
   --accent-evidence: #2dd4bf;
-  --accent-evidence-bg: #0f2c2c;
+  --accent-evidence-bg: #112a2b;
 
   --status-ready: #34d399;
-  --status-ready-bg: #0f2a22;
+  --status-ready-bg: #102a22;
   --status-warn: #fbbf24;
-  --status-warn-bg: #2d220d;
+  --status-warn-bg: #2c220e;
   --status-error: #f87171;
-  --status-error-bg: #2e1518;
+  --status-error-bg: #2d1619;
   --status-link: #a78bfa;
-  --status-link-bg: #231a3a;
+  --status-link-bg: #231b38;
 }
 
 *,
@@ -82,8 +82,8 @@ body,
   margin: 0;
   padding: 0;
   font-family: var(--font-ui);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.5;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
@@ -96,7 +96,7 @@ body,
 
 :focus-visible {
   outline: 2px solid var(--accent-primary);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 button,
@@ -108,7 +108,7 @@ textarea {
   color: inherit;
 }
 
-/* Application Shell */
+/* Native Desktop Shell */
 .app-shell {
   display: flex;
   flex-direction: column;
@@ -118,17 +118,18 @@ textarea {
   background: var(--bg-canvas);
 }
 
-/* 44px Institutional Top Bar */
+/* Slim 38px Desktop Toolbar */
 .topbar {
-  height: 44px;
-  min-height: 44px;
+  height: 38px;
+  min-height: 38px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 0 12px;
+  gap: 8px;
+  padding: 0 8px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
+  user-select: none;
   z-index: 20;
 }
 
@@ -136,29 +137,31 @@ textarea {
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
 }
 
 .brand-lockup {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13px;
   white-space: nowrap;
   color: var(--text-primary);
+  padding: 0 4px;
 }
 
 .topbar-divider {
   width: 1px;
-  height: 20px;
+  height: 16px;
   background: var(--border-subtle);
   flex-shrink: 0;
+  margin: 0 3px;
 }
 
 .topbar-context {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -166,14 +169,82 @@ textarea {
   text-overflow: ellipsis;
 }
 
-/* Pills & Badges */
-.pill {
+/* Flat Native Toolbar Buttons */
+.tool-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
-  border-radius: 999px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
   font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tool-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.tool-btn.active {
+  background: var(--bg-subtle);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+/* 24px Native Desktop Bottom Status Bar */
+.statusbar {
+  height: 24px;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-secondary);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.statusbar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.status-sep {
+  width: 1px;
+  height: 11px;
+  background: var(--border-strong);
+}
+
+.status-shortcuts {
+  color: var(--text-muted);
+}
+
+/* Crisp Rectangular Tags (not chunky rounded web pills) */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
@@ -183,7 +254,6 @@ textarea {
 .pill-offline {
   background: var(--status-ready-bg);
   color: var(--status-ready);
-  border-color: var(--border-subtle);
 }
 
 .pill-role-io {
@@ -200,7 +270,6 @@ textarea {
 .pill-model {
   background: var(--bg-subtle);
   color: var(--text-secondary);
-  border-color: var(--border-subtle);
 }
 
 .pill-ready,
@@ -236,32 +305,30 @@ textarea {
 }
 
 .dot-live {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--status-ready);
   flex-shrink: 0;
 }
 
-/* Buttons */
+/* Native Desktop Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 6px;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 4px;
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    background-color 0.12s ease,
-    border-color 0.12s ease;
+  transition: background-color 0.1s ease;
 }
 
 .btn:hover:not(:disabled) {
@@ -269,17 +336,17 @@ textarea {
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .btn-sm {
-  padding: 4px 9px;
+  padding: 3px 8px;
   font-size: 12px;
 }
 
 .btn-icon {
-  padding: 5px 7px;
+  padding: 4px 6px;
 }
 
 .btn-primary {
@@ -300,7 +367,7 @@ textarea {
 }
 
 .btn-evidence:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.07);
 }
 
 .btn-danger {
@@ -324,11 +391,11 @@ textarea {
 .field-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .field-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -337,13 +404,13 @@ textarea {
 .select,
 .textarea {
   width: 100%;
-  padding: 7px 10px;
-  border-radius: 6px;
+  padding: 5px 8px;
+  border-radius: 4px;
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   color: var(--text-primary);
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .input:disabled,
@@ -356,10 +423,10 @@ textarea {
 
 .textarea {
   resize: vertical;
-  min-height: 76px;
+  min-height: 68px;
 }
 
-/* 3-Pane Investigator Workbench */
+/* 3-Pane Split Workstation */
 .workbench-body {
   flex: 1;
   display: flex;
@@ -367,24 +434,25 @@ textarea {
   overflow: hidden;
 }
 
-/* Visual Audit Fix #1: 256px collapsible left sidebar */
+/* 244px Explorer Sidebar */
 .left-sidebar {
-  width: 256px;
-  min-width: 256px;
-  max-width: 256px;
+  width: 244px;
+  min-width: 244px;
+  max-width: 244px;
   display: flex;
   flex-direction: column;
   background: var(--bg-surface);
   border-right: 1px solid var(--border-subtle);
   overflow-y: auto;
-  padding: 10px;
+  padding: 8px;
   gap: 10px;
+  user-select: none;
 }
 
 .sidebar-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .sidebar-heading {
@@ -393,23 +461,24 @@ textarea {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
+  padding: 0 2px;
 }
 
 .case-list-item {
   width: 100%;
   text-align: left;
-  padding: 8px 9px;
-  border-radius: 6px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-canvas);
+  padding: 6px 8px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .case-list-item:hover {
-  background: var(--bg-hover);
+  background: var(--bg-subtle);
 }
 
 .case-list-item.active {
@@ -418,13 +487,13 @@ textarea {
 }
 
 .readonly-folder-card {
-  padding: 9px;
-  border-radius: 6px;
+  padding: 7px 8px;
+  border-radius: 4px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .evidence-tree-btn {
@@ -433,8 +502,8 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 5px 7px;
-  border-radius: 5px;
+  padding: 4px 6px;
+  border-radius: 3px;
   border: 1px solid transparent;
   background: transparent;
   text-align: left;
@@ -443,8 +512,7 @@ textarea {
 }
 
 .evidence-tree-btn:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-subtle);
+  background: var(--bg-subtle);
 }
 
 .evidence-tree-name {
@@ -455,7 +523,7 @@ textarea {
   flex: 1;
 }
 
-/* Center Workspace & Visual Audit Fix #1 non-clipping 6-tab bar */
+/* Center Workspace & Crisp Tab Strip */
 .center-pane {
   flex: 1;
   min-width: 0;
@@ -468,20 +536,21 @@ textarea {
 .workspace-tab-bar {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 10px;
-  background: var(--bg-surface);
+  gap: 1px;
+  padding: 0 8px;
+  background: var(--bg-subtle);
   border-bottom: 1px solid var(--border-subtle);
   overflow-x: auto;
   flex-shrink: 0;
+  user-select: none;
 }
 
 .workspace-tab {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 9px 10px;
-  font-size: 13px;
+  padding: 7px 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
   background: transparent;
@@ -494,52 +563,53 @@ textarea {
 
 .workspace-tab:hover {
   color: var(--text-primary);
-  background: var(--bg-subtle);
+  background: var(--bg-hover);
 }
 
 .workspace-tab.active {
-  color: var(--accent-primary);
+  color: var(--text-primary);
+  background: var(--bg-surface);
   border-bottom-color: var(--accent-primary);
 }
 
 .tab-content-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 14px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   min-height: 0;
 }
 
-/* Visual Audit Fix #1: 320px collapsible Right Source Inspector Drawer */
+/* 316px Collapsible Right Source Inspector */
 .inspector-drawer {
-  width: 320px;
-  min-width: 320px;
-  max-width: 320px;
+  width: 316px;
+  min-width: 316px;
+  max-width: 316px;
   display: flex;
   flex-direction: column;
   background: var(--bg-surface);
   border-left: 1px solid var(--border-subtle);
   overflow-y: auto;
-  padding: 12px;
-  gap: 12px;
+  padding: 10px;
+  gap: 10px;
 }
 
 .inspector-drawer .card-header {
   flex-wrap: nowrap;
-  align-items: flex-start;
+  align-items: center;
 }
 
-/* Cards & Grids */
+/* Flat Desktop Panels (replaces bubbly SaaS cards) */
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 14px;
+  border-radius: 4px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .card-header {
@@ -552,7 +622,7 @@ textarea {
 
 .card-title {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -560,45 +630,45 @@ textarea {
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
 .grid-4 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .stat-tile {
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: var(--bg-subtle);
+  padding: 7px 10px;
+  border-radius: 4px;
+  background: var(--bg-canvas);
   border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .stat-value {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .stat-label {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-secondary);
 }
 
-/* Alert Callouts */
+/* Compact Inline Banners (used sparingly only for errors, warnings, or mandatory disclaimers) */
 .callout {
-  padding: 10px 12px;
-  border-radius: 6px;
+  padding: 7px 10px;
+  border-radius: 4px;
   border: 1px solid var(--border-subtle);
-  font-size: 13px;
+  font-size: 12px;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 7px;
 }
 
 .callout-info {
@@ -631,19 +701,19 @@ textarea {
   color: var(--text-primary);
 }
 
-/* Visual Audit Fix #2: Non-clipping scrollable dense data tables with sticky headers */
+/* Dense Forensic Tables */
 .table-scroll-wrap {
   width: 100%;
   overflow-x: auto;
   border: 1px solid var(--border-subtle);
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--bg-surface);
 }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .data-table thead th {
@@ -651,17 +721,17 @@ textarea {
   top: 0;
   z-index: 2;
   text-align: left;
-  padding: 8px 10px;
+  padding: 6px 8px;
   background: var(--bg-subtle);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   border-bottom: 1px solid var(--border-strong);
   white-space: nowrap;
 }
 
 .data-table tbody td {
-  padding: 8px 10px;
+  padding: 6px 8px;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
 }
@@ -682,18 +752,18 @@ textarea {
   background: var(--accent-evidence-bg);
 }
 
-/* Clickable Steel Teal Citation Chips */
+/* Citation Chips */
 .citation-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border-radius: 5px;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 3px;
   border: 1px solid var(--accent-evidence);
   background: var(--accent-evidence-bg);
   color: var(--accent-evidence);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -704,43 +774,45 @@ textarea {
   color: #ffffff;
 }
 
-/* Chat View */
+/* Chat Transcript View (flat copilot pane, not bouncy messenger) */
 .chat-layout {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  background: var(--bg-surface);
 }
 
 .chat-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 14px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .chat-bubble {
-  padding: 12px 14px;
-  border-radius: 8px;
+  padding: 10px 12px;
+  border-radius: 4px;
   border: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-width: 92%;
+  gap: 6px;
+  max-width: 96%;
 }
 
 .chat-bubble-user {
   align-self: flex-end;
   background: var(--bg-subtle);
   border-color: var(--border-strong);
+  max-width: 80%;
 }
 
 .chat-bubble-assistant {
   align-self: flex-start;
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   border-left: 3px solid var(--accent-evidence);
 }
 
@@ -755,59 +827,60 @@ textarea {
 .chat-text {
   white-space: pre-wrap;
   margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .chat-composer-bar {
-  padding: 10px 14px 12px;
+  padding: 8px 12px 10px;
   background: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .prompt-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
 }
 
 .prompt-chip {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-subtle);
-  color: var(--text-primary);
-  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  font-size: 11px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .prompt-chip:hover {
   background: var(--bg-hover);
-  border-color: var(--accent-primary);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
 }
 
 /* Sub-tabs (Data Explorer) */
 .subtab-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-wrap: wrap;
   border-bottom: 1px solid var(--border-subtle);
-  padding-bottom: 8px;
+  padding-bottom: 6px;
 }
 
 .subtab-btn {
-  padding: 5px 11px;
-  border-radius: 6px;
+  padding: 4px 9px;
+  border-radius: 4px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -818,11 +891,11 @@ textarea {
   border-color: var(--accent-primary);
 }
 
-/* Filter Bar */
+/* Filter Strip */
 .filter-strip {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -835,29 +908,30 @@ textarea {
 }
 
 .admin-rail {
-  width: 240px;
-  min-width: 240px;
-  max-width: 240px;
+  width: 210px;
+  min-width: 210px;
+  max-width: 210px;
   background: var(--bg-surface);
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 12px;
-  gap: 12px;
+  padding: 8px;
+  gap: 8px;
+  user-select: none;
 }
 
 .admin-nav-btn {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 10px;
-  border-radius: 6px;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 4px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -873,7 +947,7 @@ textarea {
   color: var(--accent-on-primary);
 }
 
-/* Login Screen */
+/* Clean Native Desktop Sign-In */
 .login-page {
   min-height: 100vh;
   display: flex;
@@ -886,22 +960,22 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 20px;
 }
 
 .login-card {
   width: 100%;
-  max-width: 450px;
+  max-width: 370px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  padding: 26px;
+  border-radius: 6px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
-/* Visual Audit Fix #4: Full-viewport opaque lock screen curtain */
+/* Full-Viewport Opaque Lock Screen */
 .lock-overlay {
   position: fixed;
   inset: 0;
@@ -912,27 +986,27 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 20px;
 }
 
 .lock-card {
   width: 100%;
-  max-width: 440px;
+  max-width: 370px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  padding: 28px;
+  border-radius: 6px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
-/* Accessible Modals */
+/* Modals */
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 900;
-  background: rgba(10, 16, 28, 0.65);
+  background: rgba(10, 16, 28, 0.58);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -941,67 +1015,67 @@ textarea {
 
 .modal-dialog {
   width: 100%;
-  max-width: 560px;
+  max-width: 520px;
   max-height: 90vh;
   overflow-y: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  padding: 20px;
+  border-radius: 6px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .modal-footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
   padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
 }
 
-/* Document Preview Box */
+/* Document Preview & Hashes */
 .doc-preview-box {
   background: var(--bg-canvas);
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  padding: 14px;
+  border-radius: 4px;
+  padding: 10px 12px;
   white-space: pre-wrap;
   word-break: break-word;
   overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.55;
   max-height: 360px;
   overflow-y: auto;
 }
 
 .hash-box {
-  padding: 8px 10px;
-  border-radius: 6px;
+  padding: 6px 8px;
+  border-radius: 4px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   font-family: var(--font-mono);
   font-size: 11px;
   word-break: break-all;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .key-val-list {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border-subtle);
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
 }
 
 .key-val-row {
   display: grid;
-  grid-template-columns: 118px minmax(0, 1fr);
+  grid-template-columns: 112px minmax(0, 1fr);
   gap: 8px;
-  padding: 6px 8px;
+  padding: 5px 8px;
   border-bottom: 1px solid var(--border-subtle);
   font-size: 12px;
 }

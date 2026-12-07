@@ -65,11 +65,11 @@ export function SourceInspectorDrawer({
       {!loading && !target && (
         <div
           style={{
-            padding: 14,
-            borderRadius: 8,
-            border: '1px dashed var(--border-strong)',
-            color: 'var(--text-secondary)',
-            fontSize: 13,
+            padding: 12,
+            borderRadius: 4,
+            border: '1px dashed var(--border-subtle)',
+            color: 'var(--text-muted)',
+            fontSize: 12,
           }}
           data-testid="inspector-empty"
         >

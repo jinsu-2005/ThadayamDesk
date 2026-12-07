@@ -3,7 +3,6 @@ import { AlertCircle, Lock, LogOut, Unlock } from 'lucide-react';
 import type { AppError } from '@contracts/errors';
 import type { SessionInfo } from '@contracts/rbac';
 import { invokeIpc, normalizeAppError } from '@/api/client';
-import { BrandShieldLogo } from '@/components/BrandShieldLogo';
 import { useI18n } from '@/i18n/useI18n';
 
 interface LockScreenOverlayProps {
@@ -45,25 +44,20 @@ export function LockScreenOverlay({ session, onUnlockSuccess, onSignOut }: LockS
       data-testid="lock-screen-overlay"
     >
       <div className="lock-card">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <BrandShieldLogo size={34} />
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Lock size={16} />
-              <h1 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{t('lockHeading')}</h1>
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{t('orgName')}</div>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <Lock size={15} color="var(--accent-primary)" />
+            <h1 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>{t('lockHeading')}</h1>
           </div>
+          <p style={{ margin: '3px 0 0', fontSize: 12, color: 'var(--text-secondary)' }}>
+            {t('lockSubheading')}
+          </p>
         </div>
-
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
-          {t('lockSubheading')}
-        </p>
 
         <div
           style={{
-            padding: '10px 12px',
-            borderRadius: 6,
+            padding: '8px 10px',
+            borderRadius: 4,
             background: 'var(--bg-subtle)',
             border: '1px solid var(--border-subtle)',
             display: 'flex',
@@ -72,9 +66,8 @@ export function LockScreenOverlay({ session, onUnlockSuccess, onSignOut }: LockS
             gap: 8,
           }}
         >
-          <div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{t('lockSignedInAs')}</div>
-            <div style={{ fontWeight: 700, fontSize: 14 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 600, fontSize: 13 }}>
               {session.user.fullName}{' '}
               <span className="mono" style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>
                 ({session.user.username})
@@ -82,7 +75,7 @@ export function LockScreenOverlay({ session, onUnlockSuccess, onSignOut }: LockS
             </div>
           </div>
           <span
-            className={`pill ${session.user.role === 'IO' ? 'pill-role-io' : 'pill-role-admin'}`}
+            className={`pill ${session.user.role === 'IO' ? 'pill-role-io' : 'pill-role-admin'} mono`}
           >
             {session.user.role}
           </span>
@@ -90,12 +83,12 @@ export function LockScreenOverlay({ session, onUnlockSuccess, onSignOut }: LockS
 
         {error && (
           <div className="callout callout-error" role="alert" data-testid="lock-error">
-            <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+            <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 1 }} />
             <span>{lang === 'ta' && error.messageTa ? error.messageTa : error.message}</span>
           </div>
         )}
 
-        <form onSubmit={handleUnlock} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <form onSubmit={handleUnlock} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div className="field-group">
             <label htmlFor="unlock-password" className="field-label">
               {t('passwordLabel')}
@@ -119,6 +112,7 @@ export function LockScreenOverlay({ session, onUnlockSuccess, onSignOut }: LockS
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: 8,
+              paddingTop: 2,
             }}
           >
             <button
@@ -127,7 +121,7 @@ export function LockScreenOverlay({ session, onUnlockSuccess, onSignOut }: LockS
               onClick={onSignOut}
               data-testid="lock-signout-btn"
             >
-              <LogOut size={14} />
+              <LogOut size={13} />
               <span>{t('signOutBtn')}</span>
             </button>
             <button
@@ -136,7 +130,7 @@ export function LockScreenOverlay({ session, onUnlockSuccess, onSignOut }: LockS
               disabled={submitting}
               data-testid="unlock-submit-btn"
             >
-              <Unlock size={15} />
+              <Unlock size={13} />
               <span>{submitting ? t('lockUnlockingBtn') : t('lockUnlockBtn')}</span>
             </button>
           </div>

@@ -23,7 +23,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use uuid::Uuid;
 
 pub const PATTERN_INDICATOR_DISCLAIMER: &str =
-    "Analytical indicator for Investigating Officer verification only — not a conclusion of guilt (FR-8.6).";
+    "Analytical indicator for Investigating Officer verification only — not a conclusion of guilt.";
 
 const MAX_CITATIONS_PER_INDICATOR: usize = 25;
 
