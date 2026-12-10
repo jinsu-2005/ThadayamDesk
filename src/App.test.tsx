@@ -250,7 +250,7 @@ describe('ThadayamDesk Desktop UI Integration Suite', () => {
     await user.click(screen.getByTestId('menu-help'));
     await user.click(screen.getByTestId('menu-item-about'));
     const aboutModal = await screen.findByTestId('about-modal');
-    expect(aboutModal).toHaveTextContent('ThadayamDesk v0.1.0');
+    expect(aboutModal).toHaveTextContent('ThadayamDesk v1.0');
     expect(aboutModal).toHaveTextContent('Jinsu J');
     expect(screen.getByTestId('about-github-link')).toHaveTextContent(
       'github.com/jinsu-2005/ThadayamDesk',

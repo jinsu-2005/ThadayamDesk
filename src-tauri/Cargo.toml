@@ -1,6 +1,6 @@
 [package]
 name = "thadayam-desk"
-version = "0.1.0"
+version = "1.0.0"
 description = "ThadayamDesk — Offline-First AI Cybercrime Investigation Workbench"
 authors = ["Jinsu J <https://github.com/jinsu-2005>"]
 repository = "https://github.com/jinsu-2005/ThadayamDesk"

@@ -158,7 +158,7 @@ export function HelpModal({
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <BrandShieldLogo size={36} />
             <div>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>ThadayamDesk v0.1.0</div>
+              <div style={{ fontWeight: 700, fontSize: 14 }}>ThadayamDesk v1.0</div>
               <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
                 Offline-First AI Cybercrime Investigation Workbench
               </div>

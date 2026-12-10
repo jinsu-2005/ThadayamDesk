@@ -2647,19 +2647,19 @@ export class MockThadayamBackend {
     app_check_update: ({ sessionToken }) => {
       this.requireAuth(sessionToken, 'app_check_update');
       return {
-        currentVersion: '0.1.0',
-        latestVersion: '0.1.0',
+        currentVersion: '1.0',
+        latestVersion: '1.0',
         updateAvailable: false,
-        releaseName: 'ThadayamDesk v0.1.0',
+        releaseName: 'ThadayamDesk v1.0',
         releaseNotes: 'You are running the latest commercial release from GitHub.',
         releaseUrl: 'https://github.com/jinsu-2005/ThadayamDesk/releases',
         publishedAt: this.nowIso(),
-        installerAssetName: 'ThadayamDesk_0.1.0_x64-setup.exe',
+        installerAssetName: 'ThadayamDesk_v1.0_x64-setup.exe',
         installerDownloadUrl:
-          'https://github.com/jinsu-2005/ThadayamDesk/releases/download/v0.1.0/ThadayamDesk_0.1.0_x64-setup.exe',
-        installerSizeBytes: 9_800_000,
+          'https://github.com/jinsu-2005/ThadayamDesk/releases/download/v1.0/ThadayamDesk_v1.0_x64-setup.exe',
+        installerSizeBytes: 9_400_000,
         checksumAssetUrl:
-          'https://github.com/jinsu-2005/ThadayamDesk/releases/download/v0.1.0/SHA256SUMS.txt',
+          'https://github.com/jinsu-2005/ThadayamDesk/releases/download/v1.0/SHA256SUMS.txt',
         repoUrl: 'https://github.com/jinsu-2005/ThadayamDesk',
       };
     },

@@ -99,10 +99,18 @@ fn parse_semver_tuple(raw: &str) -> Option<(u64, u64, u64)> {
     Some((major, minor, patch))
 }
 
+pub fn format_display_version(raw: &str) -> String {
+    match parse_semver_tuple(raw) {
+        Some((major, minor, 0)) => format!("{major}.{minor}"),
+        Some((major, minor, patch)) => format!("{major}.{minor}.{patch}"),
+        None => raw.trim().trim_start_matches('v').trim_start_matches('V').to_string(),
+    }
+}
+
 pub fn is_newer_version(current: &str, latest: &str) -> bool {
     match (parse_semver_tuple(current), parse_semver_tuple(latest)) {
         (Some(cur), Some(lat)) => lat > cur,
-        _ => current.trim().trim_start_matches('v') != latest.trim().trim_start_matches('v'),
+        _ => format_display_version(current) != format_display_version(latest),
     }
 }
 
@@ -173,12 +181,14 @@ pub async fn check_github_update() -> AppResult<AppUpdateCheckResult> {
             .with_ta("GitHub வெளியீடுகளை அணுக முடியவில்லை (கணினி ஆஃப்லைனில் இருக்கலாம்).")
         })?;
 
+    let current_display = format_display_version(APP_VERSION);
+
     if resp.status().as_u16() == 404 {
         return Ok(AppUpdateCheckResult {
-            current_version: APP_VERSION.to_string(),
-            latest_version: APP_VERSION.to_string(),
+            current_version: current_display.clone(),
+            latest_version: current_display.clone(),
             update_available: false,
-            release_name: format!("ThadayamDesk v{APP_VERSION}"),
+            release_name: format!("ThadayamDesk v{current_display}"),
             release_notes: "No published GitHub releases found yet.".to_string(),
             release_url: GITHUB_RELEASES_URL.to_string(),
             published_at: None,
@@ -206,8 +216,8 @@ pub async fn check_github_update() -> AppResult<AppUpdateCheckResult> {
         )
     })?;
 
-    let latest_version = rel.tag_name.trim().trim_start_matches('v').to_string();
-    let update_available = is_newer_version(APP_VERSION, &latest_version);
+    let latest_version = format_display_version(&rel.tag_name);
+    let update_available = is_newer_version(&current_display, &latest_version);
 
     let installer = rel
         .assets
@@ -228,7 +238,7 @@ pub async fn check_github_update() -> AppResult<AppUpdateCheckResult> {
     });
 
     Ok(AppUpdateCheckResult {
-        current_version: APP_VERSION.to_string(),
+        current_version: current_display,
         latest_version,
         update_available,
         release_name: rel.name.unwrap_or(rel.tag_name),
@@ -637,26 +647,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn compares_semver_versions_accurately() {
-        assert!(is_newer_version("0.1.0", "0.2.0"));
-        assert!(is_newer_version("0.1.0", "v0.1.1"));
-        assert!(is_newer_version("0.1.0", "1.0.0"));
-        assert!(!is_newer_version("0.1.0", "v0.1.0"));
-        assert!(!is_newer_version("0.2.0", "0.1.9"));
+    fn compares_two_digit_and_semver_versions_accurately() {
+        assert_eq!(format_display_version("1.0.0"), "1.0");
+        assert_eq!(format_display_version("v1.0"), "1.0");
+        assert_eq!(format_display_version("v1.2.0"), "1.2");
+        assert!(is_newer_version("1.0", "1.1"));
+        assert!(is_newer_version("1.0.0", "v1.1"));
+        assert!(is_newer_version("1.0", "v2.0"));
+        assert!(!is_newer_version("1.0.0", "v1.0"));
+        assert!(!is_newer_version("1.2", "v1.1"));
     }
 
     #[test]
     fn validates_github_download_urls_and_parses_sha256sums() {
         assert!(validate_github_download_url(
-            "https://github.com/jinsu-2005/ThadayamDesk/releases/download/v0.2.0/ThadayamDesk_0.2.0_x64-setup.exe"
+            "https://github.com/jinsu-2005/ThadayamDesk/releases/download/v1.1/ThadayamDesk_v1.1_x64-setup.exe"
         )
         .is_ok());
         assert!(validate_github_download_url("https://evil.example.com/setup.exe").is_err());
         assert!(validate_github_download_url("https://github.com/other/repo/releases/download/v1/x.exe").is_err());
 
-        let sums = "a".repeat(64) + "  ThadayamDesk_0.2.0_x64-setup.exe\n";
+        let sums = "a".repeat(64) + "  ThadayamDesk_v1.1_x64-setup.exe\n";
         assert_eq!(
-            parse_expected_sha256_for_asset(&sums, "ThadayamDesk_0.2.0_x64-setup.exe"),
+            parse_expected_sha256_for_asset(&sums, "ThadayamDesk_v1.1_x64-setup.exe"),
             Some("a".repeat(64))
         );
     }
