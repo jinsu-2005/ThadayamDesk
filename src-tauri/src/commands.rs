@@ -39,6 +39,11 @@ use crate::llm::{
 };
 use crate::parsers::parse_selected_files;
 use crate::templates::{list_templates, save_template};
+use crate::updater::{
+    check_github_update, download_and_launch_github_update, open_allowlisted_url,
+    open_local_document_path, verify_and_launch_offline_installer, AppUpdateCheckResult,
+    AppUpdateInstallResult,
+};
 
 pub const DEFAULT_DATABASE_URL: &str =
     "postgres://postgres:thadayam_local_dev@127.0.0.1:5432/thadayam_main";
@@ -1764,4 +1769,103 @@ pub async fn llm_test_connection(
             gemini_model,
         )
         .await
+}
+
+#[tauri::command]
+pub async fn app_check_update(
+    state: State<'_, AppState>,
+    session_token: String,
+) -> AppResult<AppUpdateCheckResult> {
+    let db = state.db().await?;
+    let _ = AuthService::validate_session(db.pool(), &session_token, state.clock()).await?;
+    check_github_update().await
+}
+
+#[tauri::command]
+pub async fn app_download_and_install_update(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session_token: String,
+    download_url: String,
+    asset_name: String,
+    checksum_url: Option<String>,
+) -> AppResult<AppUpdateInstallResult> {
+    let db = state.db().await?;
+    let session = AuthService::validate_session(db.pool(), &session_token, state.clock()).await?;
+
+    let result = download_and_launch_github_update(
+        &download_url,
+        &asset_name,
+        checksum_url.as_deref(),
+        &state.runtime_dir,
+        |ev| {
+            let _ = app.emit("app_update_progress", ev);
+        },
+    )
+    .await?;
+
+    let _ = AuditService::record_event(
+        db.pool(),
+        AuditEventInput::new(event_types::MODEL_UPDATE, &session.user.username)
+            .with_user(session.user.id, session.user.role)
+            .with_details(serde_json::json!({
+                "action": "app_github_update",
+                "assetName": asset_name,
+                "sha256Hash": result.sha256_hash,
+                "checksumVerified": result.checksum_verified
+            })),
+    )
+    .await;
+
+    Ok(result)
+}
+
+#[tauri::command]
+pub async fn app_install_offline_update(
+    state: State<'_, AppState>,
+    session_token: String,
+    installer_path: String,
+    expected_sha256: Option<String>,
+) -> AppResult<AppUpdateInstallResult> {
+    let db = state.db().await?;
+    let session = AuthService::validate_session(db.pool(), &session_token, state.clock()).await?;
+
+    let result = verify_and_launch_offline_installer(
+        Path::new(&installer_path),
+        expected_sha256.as_deref(),
+    )?;
+
+    let _ = AuditService::record_event(
+        db.pool(),
+        AuditEventInput::new(event_types::MODEL_UPDATE, &session.user.username)
+            .with_user(session.user.id, session.user.role)
+            .with_details(serde_json::json!({
+                "action": "app_offline_update",
+                "installerPath": result.installer_path,
+                "sha256Hash": result.sha256_hash,
+                "checksumVerified": result.checksum_verified
+            })),
+    )
+    .await;
+
+    Ok(result)
+}
+
+#[tauri::command]
+pub async fn app_open_external_url(url: String) -> AppResult<OkResponse> {
+    open_allowlisted_url(&url)?;
+    Ok(OkResponse { ok: true })
+}
+
+#[tauri::command]
+pub async fn app_open_local_path(
+    state: State<'_, AppState>,
+    session_token: String,
+    path: String,
+    reveal_in_folder: Option<bool>,
+) -> AppResult<OkResponse> {
+    let db = state.db().await?;
+    let _ = AuthService::validate_session(db.pool(), &session_token, state.clock()).await?;
+    open_local_document_path(&path, reveal_in_folder.unwrap_or(false))?;
+    Ok(OkResponse { ok: true })
 }

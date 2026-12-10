@@ -13,7 +13,12 @@ import {
 import type { CaseSummary, EvidenceFileItem } from '@contracts/cases';
 import type { SessionInfo } from '@contracts/rbac';
 import type { CrossCaseMatch, SourceCitation } from '@contracts/records';
-import { invokeIpc, normalizeAppError, pickEvidenceFolderNative } from '@/api/client';
+import {
+  invokeIpc,
+  normalizeAppError,
+  openExternalUrlSafe,
+  pickEvidenceFolderNative,
+} from '@/api/client';
 import { SourceInspectorDrawer, type InspectorTarget } from '@/components/SourceInspectorDrawer';
 import { StatusBar } from '@/components/StatusBar';
 import { TopBar, type DesktopMenuGroup } from '@/components/TopBar';
@@ -25,7 +30,7 @@ import { EvidenceIntakeTab } from '@/components/investigator/EvidenceIntakeTab';
 import { InvestigationChatTab } from '@/components/investigator/InvestigationChatTab';
 import { AssignFolderModal } from '@/components/modals/AssignFolderModal';
 import { CreateCaseModal } from '@/components/modals/CreateCaseModal';
-import { HelpModal, type HelpModalMode } from '@/components/modals/HelpModal';
+import { GITHUB_REPO_URL, HelpModal, type HelpModalMode } from '@/components/modals/HelpModal';
 import { useI18n } from '@/i18n/useI18n';
 import { useTheme } from '@/theme/useTheme';
 import {
@@ -479,6 +484,16 @@ export function InvestigatorWorkspace({
             label: t('menuItemShortcuts'),
             onSelect: () => setHelpModalMode('shortcuts'),
           },
+          {
+            id: 'check-updates',
+            label: t('menuItemCheckUpdates'),
+            onSelect: () => setHelpModalMode('updates'),
+          },
+          {
+            id: 'github-repo',
+            label: t('menuItemGitHub'),
+            onSelect: () => void openExternalUrlSafe(GITHUB_REPO_URL),
+          },
           { id: 'sep-help-1', separator: true },
           {
             id: 'about',
@@ -795,7 +810,9 @@ export function InvestigatorWorkspace({
 
       <HelpModal
         mode={helpModalMode}
+        sessionToken={session.sessionToken}
         activeModelLabel={activeModelLabel}
+        onChangeMode={setHelpModalMode}
         onClose={() => setHelpModalMode(null)}
       />
     </div>

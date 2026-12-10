@@ -7,7 +7,7 @@ import {
 } from '@contracts/errors';
 import type { ChatMessageItem } from '@contracts/llm';
 import type { SourceCitation } from '@contracts/records';
-import { invokeIpc, normalizeAppError } from '@/api/client';
+import { invokeIpc, normalizeAppError, subscribeChatStream } from '@/api/client';
 import { useI18n } from '@/i18n/useI18n';
 import { formatTimestamp } from '@/utils/format';
 
@@ -27,8 +27,22 @@ export function InvestigationChatTab({
   const [input, setInput] = useState('');
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [sending, setSending] = useState(false);
+  const [streamingText, setStreamingText] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const activeRequestIdRef = useRef<string | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return subscribeChatStream((ev) => {
+      if (ev.caseId !== activeCase.id) return;
+      if (activeRequestIdRef.current && ev.requestId !== activeRequestIdRef.current) return;
+      if (ev.done) {
+        activeRequestIdRef.current = null;
+      } else if (ev.delta) {
+        setStreamingText((prev) => prev + ev.delta);
+      }
+    });
+  }, [activeCase.id]);
 
   useEffect(() => {
     let active = true;
@@ -53,13 +67,16 @@ export function InvestigationChatTab({
     if (typeof endRef.current?.scrollIntoView === 'function') {
       endRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages.length]);
+  }, [messages.length, streamingText]);
 
   async function sendPrompt(text: string) {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
     setErrorMsg(null);
     setSending(true);
+    setStreamingText('');
+    const requestId = `req-${Date.now()}`;
+    activeRequestIdRef.current = requestId;
     try {
       await invokeIpc('chat_send_message', {
         sessionToken,
@@ -67,6 +84,7 @@ export function InvestigationChatTab({
           caseId: activeCase.id,
           message: trimmed,
           preferredLanguage: lang,
+          requestId,
         },
       });
       const updated = await invokeIpc('chat_get_history', {
@@ -79,6 +97,8 @@ export function InvestigationChatTab({
       const appErr = normalizeAppError(err);
       setErrorMsg(lang === 'ta' && appErr.messageTa ? appErr.messageTa : appErr.message);
     } finally {
+      activeRequestIdRef.current = null;
+      setStreamingText('');
       setSending(false);
     }
   }
@@ -241,6 +261,18 @@ export function InvestigationChatTab({
             </article>
           );
         })}
+
+        {sending && streamingText && (
+          <article
+            className="chat-bubble chat-bubble-assistant"
+            data-testid="chat-streaming-bubble"
+          >
+            <span className="pill pill-evidence" style={{ alignSelf: 'flex-start' }}>
+              Streaming...
+            </span>
+            <p className="chat-text">{streamingText}</p>
+          </article>
+        )}
 
         <div ref={endRef} />
       </div>

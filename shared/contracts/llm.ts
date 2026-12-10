@@ -80,6 +80,38 @@ export interface LlmPullProgressEvent {
   error?: string | null;
 }
 
+export interface AppUpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string;
+  updateAvailable: boolean;
+  releaseName: string;
+  releaseNotes: string;
+  releaseUrl: string;
+  publishedAt: string | null;
+  installerAssetName: string | null;
+  installerDownloadUrl: string | null;
+  installerSizeBytes: number | null;
+  checksumAssetUrl: string | null;
+  repoUrl: string;
+}
+
+export interface AppUpdateProgressEvent {
+  assetName: string;
+  status: string;
+  downloadedBytes: number;
+  totalBytes: number;
+  percent: number;
+  done: boolean;
+}
+
+export interface AppUpdateInstallResult {
+  ok: boolean;
+  installerPath: string;
+  sha256Hash: string;
+  checksumVerified: boolean;
+  message: string;
+}
+
 export interface LlmToolDefinition {
   name:
     | 'query_cdr'

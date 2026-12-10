@@ -18,11 +18,11 @@ import type {
 } from '@contracts/audit';
 import type { LlmProviderKind, ModelReleaseInfo } from '@contracts/llm';
 import type { SessionInfo, UserAccount } from '@contracts/rbac';
-import { invokeIpc, normalizeAppError } from '@/api/client';
+import { invokeIpc, normalizeAppError, openExternalUrlSafe } from '@/api/client';
 import { StatusBar } from '@/components/StatusBar';
 import { TopBar, type DesktopMenuGroup } from '@/components/TopBar';
 import { CreateUserModal } from '@/components/modals/CreateUserModal';
-import { HelpModal, type HelpModalMode } from '@/components/modals/HelpModal';
+import { GITHUB_REPO_URL, HelpModal, type HelpModalMode } from '@/components/modals/HelpModal';
 import { useI18n } from '@/i18n/useI18n';
 import { useTheme } from '@/theme/useTheme';
 import {
@@ -443,6 +443,16 @@ export function AdminConsole({
             id: 'shortcuts',
             label: t('menuItemShortcuts'),
             onSelect: () => setHelpModalMode('shortcuts'),
+          },
+          {
+            id: 'check-updates',
+            label: t('menuItemCheckUpdates'),
+            onSelect: () => setHelpModalMode('updates'),
+          },
+          {
+            id: 'github-repo',
+            label: t('menuItemGitHub'),
+            onSelect: () => void openExternalUrlSafe(GITHUB_REPO_URL),
           },
           { id: 'sep-ahelp-1', separator: true },
           {
@@ -1049,7 +1059,9 @@ export function AdminConsole({
 
       <HelpModal
         mode={helpModalMode}
+        sessionToken={session.sessionToken}
         activeModelLabel={activeModelLabel}
+        onChangeMode={setHelpModalMode}
         onClose={() => setHelpModalMode(null)}
       />
     </div>

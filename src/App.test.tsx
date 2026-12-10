@@ -246,10 +246,20 @@ describe('ThadayamDesk Desktop UI Integration Suite', () => {
     await user.click(screen.getByTestId('menu-item-theme-dark'));
     expect(document.documentElement.dataset.theme).toBe('dark');
 
-    // Help -> About opens native About dialog
+    // Help -> About opens native About dialog with developer credit & GitHub links
     await user.click(screen.getByTestId('menu-help'));
     await user.click(screen.getByTestId('menu-item-about'));
-    expect(await screen.findByTestId('about-modal')).toHaveTextContent('ThadayamDesk v0.1.0');
+    const aboutModal = await screen.findByTestId('about-modal');
+    expect(aboutModal).toHaveTextContent('ThadayamDesk v0.1.0');
+    expect(aboutModal).toHaveTextContent('Jinsu J');
+    expect(screen.getByTestId('about-github-link')).toHaveTextContent(
+      'github.com/jinsu-2005/ThadayamDesk',
+    );
+
+    // Check for Updates opens GitHub Releases + Offline Package updater
+    await user.click(screen.getByTestId('about-check-updates-btn'));
+    expect(await screen.findByTestId('updates-modal')).toBeInTheDocument();
+    expect(await screen.findByTestId('update-current-badge')).toHaveTextContent(/Up to Date/i);
   });
 
   it('supports switching between Local Ollama models (D:\\OLLAMA) and opt-in Google AI Studio API mode', async () => {

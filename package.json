@@ -2,7 +2,13 @@
   "name": "thadayam-desk",
   "private": true,
   "version": "0.1.0",
-  "description": "ThadayamDesk — Offline AI Investigation Chat & CoWork System for Tamil Nadu Police Cyber Crime Wing",
+  "description": "ThadayamDesk — Offline-First AI Cybercrime Investigation Workbench",
+  "author": "Jinsu J (https://github.com/jinsu-2005)",
+  "homepage": "https://github.com/jinsu-2005/ThadayamDesk",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jinsu-2005/ThadayamDesk.git"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",

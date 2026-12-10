@@ -1,5 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { FileCheck, FilePlus2, FileText, ShieldCheck } from 'lucide-react';
+import {
+  ExternalLink,
+  FileCheck,
+  FilePlus2,
+  FileText,
+  FolderOpen,
+  ShieldCheck,
+} from 'lucide-react';
 import type { CaseSummary } from '@contracts/cases';
 import type {
   DocumentCategory,
@@ -428,10 +435,44 @@ export function DocumentsTab({ sessionToken, user, activeCase }: DocumentsTabPro
               data-testid="doc-preview-panel"
             >
               <div className="card-header">
-                <h3 className="card-title">{t('docPreviewHeading')}</h3>
-                <span className="pill pill-neutral mono">
-                  {previewDoc.docType} · v{previewDoc.version} · {previewDoc.format}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <h3 className="card-title">{t('docPreviewHeading')}</h3>
+                  <span className="pill pill-neutral mono">
+                    {previewDoc.docType} · v{previewDoc.version} · {previewDoc.format}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() =>
+                      void invokeIpc('app_open_local_path', {
+                        sessionToken,
+                        path: previewDoc.filePath,
+                        revealInFolder: false,
+                      }).catch((err) => setErrorMsg(normalizeAppError(err).message))
+                    }
+                    data-testid="doc-open-file-btn"
+                  >
+                    <ExternalLink size={11} />
+                    <span>Open</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() =>
+                      void invokeIpc('app_open_local_path', {
+                        sessionToken,
+                        path: previewDoc.filePath,
+                        revealInFolder: true,
+                      }).catch((err) => setErrorMsg(normalizeAppError(err).message))
+                    }
+                    data-testid="doc-reveal-folder-btn"
+                  >
+                    <FolderOpen size={11} />
+                    <span>Folder</span>
+                  </button>
+                </div>
               </div>
 
               <div

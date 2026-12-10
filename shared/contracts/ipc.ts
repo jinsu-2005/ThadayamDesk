@@ -27,6 +27,8 @@ import type {
   SaveTemplateInput,
 } from './documents';
 import type {
+  AppUpdateCheckResult,
+  AppUpdateInstallResult,
   ChatMessageItem,
   LlmConnectionTestResult,
   LlmProviderKind,
@@ -352,6 +354,42 @@ export interface IpcCommandSpec {
       geminiModel?: string;
     };
     res: LlmConnectionTestResult;
+  };
+
+  // 8. Commercial GitHub Updates & Native Desktop Openers (BOTH ROLES)
+  app_check_update: {
+    roles: ['IO', 'ADMIN'];
+    req: { sessionToken: string };
+    res: AppUpdateCheckResult;
+  };
+  app_download_and_install_update: {
+    roles: ['IO', 'ADMIN'];
+    req: {
+      sessionToken: string;
+      downloadUrl: string;
+      assetName: string;
+      checksumUrl?: string | null;
+    };
+    res: AppUpdateInstallResult;
+  };
+  app_install_offline_update: {
+    roles: ['IO', 'ADMIN'];
+    req: {
+      sessionToken: string;
+      installerPath: string;
+      expectedSha256?: string | null;
+    };
+    res: AppUpdateInstallResult;
+  };
+  app_open_external_url: {
+    roles: ['IO', 'ADMIN'];
+    req: { url: string };
+    res: { ok: boolean };
+  };
+  app_open_local_path: {
+    roles: ['IO', 'ADMIN'];
+    req: { sessionToken: string; path: string; revealInFolder?: boolean };
+    res: { ok: boolean };
   };
 }
 

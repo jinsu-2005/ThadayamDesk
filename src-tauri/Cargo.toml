@@ -1,8 +1,9 @@
 [package]
 name = "thadayam-desk"
 version = "0.1.0"
-description = "ThadayamDesk — Offline AI Investigation Chat & CoWork System for Tamil Nadu Police Cyber Crime Wing"
-authors = ["ThadayamDesk Team"]
+description = "ThadayamDesk — Offline-First AI Cybercrime Investigation Workbench"
+authors = ["Jinsu J <https://github.com/jinsu-2005>"]
+repository = "https://github.com/jinsu-2005/ThadayamDesk"
 edition = "2021"
 rust-version = "1.80"
 

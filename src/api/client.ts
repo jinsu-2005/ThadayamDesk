@@ -1,7 +1,11 @@
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
 import type { AppError } from '@contracts/errors';
 import type { IpcCommandName, IpcCommandSpec } from '@contracts/ipc';
-import type { LlmPullProgressEvent } from '@contracts/llm';
+import type {
+  AppUpdateProgressEvent,
+  ChatStreamChunkEvent,
+  LlmPullProgressEvent,
+} from '@contracts/llm';
 import { mockBackend } from './mockBackend';
 
 export function isTauriRuntime(): boolean {
@@ -115,6 +119,74 @@ export function subscribeLlmPullProgress(
     disposed = true;
     if (unlisten) unlisten();
   };
+}
+
+export function subscribeChatStream(onChunk: (ev: ChatStreamChunkEvent) => void): () => void {
+  if (!isTauriRuntime()) {
+    return () => undefined;
+  }
+  let unlisten: (() => void) | null = null;
+  let disposed = false;
+
+  void (async () => {
+    try {
+      const { listen } = await import('@tauri-apps/api/event');
+      const off = await listen<ChatStreamChunkEvent>('chat_stream_chunk', (event) => {
+        if (!disposed) onChunk(event.payload);
+      });
+      if (disposed) {
+        off();
+      } else {
+        unlisten = off;
+      }
+    } catch {
+      // Ignore outside Tauri event runtime
+    }
+  })();
+
+  return () => {
+    disposed = true;
+    if (unlisten) unlisten();
+  };
+}
+
+export function subscribeAppUpdateProgress(
+  onProgress: (ev: AppUpdateProgressEvent) => void,
+): () => void {
+  if (!isTauriRuntime()) {
+    return () => undefined;
+  }
+  let unlisten: (() => void) | null = null;
+  let disposed = false;
+
+  void (async () => {
+    try {
+      const { listen } = await import('@tauri-apps/api/event');
+      const off = await listen<AppUpdateProgressEvent>('app_update_progress', (event) => {
+        if (!disposed) onProgress(event.payload);
+      });
+      if (disposed) {
+        off();
+      } else {
+        unlisten = off;
+      }
+    } catch {
+      // Ignore outside Tauri event runtime
+    }
+  })();
+
+  return () => {
+    disposed = true;
+    if (unlisten) unlisten();
+  };
+}
+
+export async function openExternalUrlSafe(url: string): Promise<void> {
+  if (isTauriRuntime()) {
+    await invokeIpc('app_open_external_url', { url });
+  } else {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
 }
 
 export interface ThadayamTestApi {

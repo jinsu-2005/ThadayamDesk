@@ -117,6 +117,11 @@ const COMMAND_ROLES: Record<IpcCommandName, readonly UserRole[]> = {
   llm_ollama_start: ['IO', 'ADMIN'],
   llm_ollama_pull: ['IO', 'ADMIN'],
   llm_test_connection: ['IO', 'ADMIN'],
+  app_check_update: ['IO', 'ADMIN'],
+  app_download_and_install_update: ['IO', 'ADMIN'],
+  app_install_offline_update: ['IO', 'ADMIN'],
+  app_open_external_url: ['IO', 'ADMIN'],
+  app_open_local_path: ['IO', 'ADMIN'],
 };
 
 function makeError(code: ErrorCode, message: string, messageTa?: string, field?: string): AppError {
@@ -2637,6 +2642,56 @@ export class MockThadayamBackend {
         latencyMs: 1,
         availableModels: ['mock-deterministic'],
       };
+    },
+
+    app_check_update: ({ sessionToken }) => {
+      this.requireAuth(sessionToken, 'app_check_update');
+      return {
+        currentVersion: '0.1.0',
+        latestVersion: '0.1.0',
+        updateAvailable: false,
+        releaseName: 'ThadayamDesk v0.1.0',
+        releaseNotes: 'You are running the latest commercial release from GitHub.',
+        releaseUrl: 'https://github.com/jinsu-2005/ThadayamDesk/releases',
+        publishedAt: this.nowIso(),
+        installerAssetName: 'ThadayamDesk_0.1.0_x64-setup.exe',
+        installerDownloadUrl:
+          'https://github.com/jinsu-2005/ThadayamDesk/releases/download/v0.1.0/ThadayamDesk_0.1.0_x64-setup.exe',
+        installerSizeBytes: 9_800_000,
+        checksumAssetUrl:
+          'https://github.com/jinsu-2005/ThadayamDesk/releases/download/v0.1.0/SHA256SUMS.txt',
+        repoUrl: 'https://github.com/jinsu-2005/ThadayamDesk',
+      };
+    },
+
+    app_download_and_install_update: ({ sessionToken, assetName }) => {
+      this.requireAuth(sessionToken, 'app_download_and_install_update');
+      return {
+        ok: true,
+        installerPath: `D:\\ThadayamDesk\\runtime-data\\desktop\\updates\\${assetName}`,
+        sha256Hash: sha256Hex(assetName),
+        checksumVerified: true,
+        message: 'SHA-256 verified against GitHub release checksums. Installer launched.',
+      };
+    },
+
+    app_install_offline_update: ({ sessionToken, installerPath, expectedSha256 }) => {
+      this.requireAuth(sessionToken, 'app_install_offline_update');
+      const hash = expectedSha256?.trim() || sha256Hex(installerPath);
+      return {
+        ok: true,
+        installerPath,
+        sha256Hash: hash,
+        checksumVerified: Boolean(expectedSha256?.trim()),
+        message: 'Offline installer verified and launched.',
+      };
+    },
+
+    app_open_external_url: () => ({ ok: true }),
+
+    app_open_local_path: ({ sessionToken }) => {
+      this.requireAuth(sessionToken, 'app_open_local_path');
+      return { ok: true };
     },
   };
 

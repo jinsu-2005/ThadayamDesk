@@ -434,6 +434,24 @@ textarea {
   color: var(--text-primary);
 }
 
+.link-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent-primary);
+  font-size: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.link-inline:hover {
+  color: var(--accent-primary-hover);
+}
+
 /* Crisp Thin Status Tags */
 .pill {
   display: inline-flex;

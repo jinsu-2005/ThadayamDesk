@@ -55,11 +55,14 @@ export const TRANSLATIONS = {
     windowClose: 'Close',
     aboutTitle: 'About ThadayamDesk',
     shortcutsTitle: 'Keyboard Shortcuts',
+    updatesTitle: 'Check for Updates',
+    menuItemCheckUpdates: 'Check for Updates...',
+    menuItemGitHub: 'GitHub Repository',
     menuItemAiSettings: 'AI Engine Settings...',
     aiSettingsTitle: 'AI Engine Settings',
     aiModeOllama: 'Local Ollama (Offline)',
     aiModeGemini: 'Google AI Studio (API Key)',
-    aiModeMock: 'Deterministic Mock',
+    aiModeMock: 'Offline Rule Engine',
     cloudApiBadge: 'Cloud API · Gemini',
 
     // Login & Lock
@@ -353,11 +356,14 @@ export const TRANSLATIONS = {
     windowClose: 'மூடு',
     aboutTitle: 'ThadayamDesk பற்றி',
     shortcutsTitle: 'விசைப்பலகை குறுக்குவழிகள்',
+    updatesTitle: 'புதுப்பிப்புகளைச் சரிபார்',
+    menuItemCheckUpdates: 'புதுப்பிப்புகளைச் சரிபார்...',
+    menuItemGitHub: 'GitHub களஞ்சியம்',
     menuItemAiSettings: 'AI இயந்திர அமைப்புகள்...',
     aiSettingsTitle: 'AI இயந்திர அமைப்புகள்',
     aiModeOllama: 'உள்ளூர் Ollama (ஆஃப்லைன்)',
     aiModeGemini: 'Google AI Studio (API விசை)',
-    aiModeMock: 'உள்ளூர் மாதிரி (Mock)',
+    aiModeMock: 'உள்ளூர் விதி இயந்திரம்',
     cloudApiBadge: 'கிளவுட் API · Gemini',
 
     // Login & Lock

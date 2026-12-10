@@ -15,6 +15,7 @@ pub mod integrity;
 pub mod llm;
 pub mod parsers;
 pub mod templates;
+pub mod updater;
 
 use std::path::PathBuf;
 use tauri::Manager;
@@ -111,6 +112,11 @@ pub fn run() {
             commands::llm_ollama_start,
             commands::llm_ollama_pull,
             commands::llm_test_connection,
+            commands::app_check_update,
+            commands::app_download_and_install_update,
+            commands::app_install_offline_update,
+            commands::app_open_external_url,
+            commands::app_open_local_path,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ThadayamDesk application");
