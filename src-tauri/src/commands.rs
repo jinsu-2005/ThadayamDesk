@@ -2,7 +2,8 @@
 //! Exclusively owned by the Lead Orchestrator Agent.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
+use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, State};
@@ -30,8 +31,11 @@ use crate::documents::{DocumentActor, DocumentGenerator};
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::evidence::{CaseService, EvidenceScanner};
 use crate::llm::{
-    ChatActor, ChatOrchestrator, LlmService, MockLlmProvider, OllamaConfig, OllamaLlmProvider,
-    DEFAULT_CHAT_TOKEN_BUDGET, DEFAULT_KEEP_RECENT_TURNS,
+    default_app_models_dir, list_gemini_models, list_ollama_models, pull_ollama_model,
+    ChatActor, ChatOrchestrator, LlmConnectionTestResult, LlmProviderKind, LlmRuntimeConfigView,
+    LlmService, MockLlmProvider, OllamaProcessManager, OllamaRuntimeStatus, PersistedLlmConfig,
+    UpdateLlmConfigInput, DEFAULT_CHAT_TOKEN_BUDGET, DEFAULT_GEMINI_ENDPOINT,
+    DEFAULT_KEEP_RECENT_TURNS,
 };
 use crate::parsers::parse_selected_files;
 use crate::templates::{list_templates, save_template};
@@ -60,13 +64,24 @@ pub struct ChatStreamChunkEvent {
     pub done: bool,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PullModelResponse {
+    pub ok: bool,
+    pub model: String,
+    pub status: String,
+}
+
 /// Central Tauri managed state holding the localhost PostgreSQL pool, clock,
-/// pluggable local LLM provider, and system-managed runtime output/export directory.
+/// hot-swappable LLM provider (Local Ollama / opt-in Google AI Studio / Mock),
+/// managed Ollama server lifecycle, and runtime output/export directory.
 pub struct AppState {
     database_url: String,
     db_cell: OnceCell<CoreDb>,
     clock: Arc<dyn Clock>,
-    llm: Arc<dyn LlmService>,
+    llm_config: RwLock<PersistedLlmConfig>,
+    llm: RwLock<Arc<dyn LlmService>>,
+    ollama_manager: Arc<OllamaProcessManager>,
     runtime_dir: PathBuf,
 }
 
@@ -74,25 +89,18 @@ impl AppState {
     pub fn from_env(runtime_dir: PathBuf) -> Self {
         let database_url =
             std::env::var("DATABASE_URL").unwrap_or_else(|_| DEFAULT_DATABASE_URL.to_string());
-        let provider_kind = std::env::var("THADAYAM_LLM_PROVIDER")
-            .unwrap_or_else(|_| "mock".to_string())
-            .to_ascii_lowercase();
-
-        let llm: Arc<dyn LlmService> = if provider_kind == "ollama" {
-            let config = OllamaConfig::default();
-            match OllamaLlmProvider::new(config) {
-                Ok(p) => Arc::new(p),
-                Err(_) => Arc::new(MockLlmProvider::new()),
-            }
-        } else {
-            Arc::new(MockLlmProvider::new())
-        };
+        let cfg = PersistedLlmConfig::load_or_default(&runtime_dir);
+        let llm: Arc<dyn LlmService> = cfg
+            .build_provider()
+            .unwrap_or_else(|_| Arc::new(MockLlmProvider::new()));
 
         Self {
             database_url,
             db_cell: OnceCell::new(),
             clock: Arc::new(SystemClock),
-            llm,
+            llm_config: RwLock::new(cfg),
+            llm: RwLock::new(llm),
+            ollama_manager: Arc::new(OllamaProcessManager::new()),
             runtime_dir,
         }
     }
@@ -105,11 +113,15 @@ impl AppState {
     ) -> Self {
         let cell = OnceCell::new();
         let _ = cell.set(db);
+        let mut cfg = PersistedLlmConfig::default_for_runtime(&runtime_dir);
+        cfg.provider = llm.provider_info().provider;
         Self {
             database_url: DEFAULT_DATABASE_URL.to_string(),
             db_cell: cell,
             clock,
-            llm,
+            llm_config: RwLock::new(cfg),
+            llm: RwLock::new(llm),
+            ollama_manager: Arc::new(OllamaProcessManager::new()),
             runtime_dir,
         }
     }
@@ -124,8 +136,31 @@ impl AppState {
         self.clock.as_ref()
     }
 
-    pub fn llm(&self) -> &dyn LlmService {
-        self.llm.as_ref()
+    pub fn llm(&self) -> Arc<dyn LlmService> {
+        self.llm.read().expect("llm lock").clone()
+    }
+
+    pub fn current_llm_config(&self) -> PersistedLlmConfig {
+        self.llm_config.read().expect("llm config lock").clone()
+    }
+
+    /// Quietly warms up local Ollama server on startup when OLLAMA mode & auto-start are enabled.
+    pub async fn auto_start_ollama_if_configured(&self) {
+        let cfg = self.current_llm_config();
+        if cfg.provider != LlmProviderKind::Ollama || !cfg.ollama_auto_start {
+            return;
+        }
+        let default_dir = default_app_models_dir(&self.runtime_dir);
+        let _ = self
+            .ollama_manager
+            .ensure_started(
+                &cfg.ollama_endpoint_url,
+                Path::new(&cfg.ollama_models_dir),
+                &default_dir,
+                cfg.ollama_binary_path.as_deref(),
+                false,
+            )
+            .await;
     }
 
     pub fn outputs_root(&self) -> PathBuf {
@@ -601,6 +636,21 @@ impl AppState {
         )
         .await?;
         let _ = CaseService::get_case(db.pool(), session.user.id, input.case_id).await?;
+        let cfg = self.current_llm_config();
+        if cfg.provider == LlmProviderKind::Ollama && cfg.ollama_auto_start {
+            let default_dir = default_app_models_dir(&self.runtime_dir);
+            let _ = self
+                .ollama_manager
+                .ensure_started(
+                    &cfg.ollama_endpoint_url,
+                    Path::new(&cfg.ollama_models_dir),
+                    &default_dir,
+                    cfg.ollama_binary_path.as_deref(),
+                    false,
+                )
+                .await;
+        }
+        let llm_provider = self.llm();
         let actor = ChatActor {
             user_id: session.user.id,
             username: session.user.username.clone(),
@@ -608,7 +658,7 @@ impl AppState {
         };
         ChatOrchestrator::send_message_with_options(
             db.pool(),
-            self.llm(),
+            llm_provider.as_ref(),
             &actor,
             input,
             DEFAULT_CHAT_TOKEN_BUDGET,
@@ -817,6 +867,238 @@ impl AppState {
         )
         .await?;
         register_model_release(db.pool(), input, &session.user).await
+    }
+
+    pub async fn exec_llm_get_config(
+        &self,
+        session_token: &str,
+    ) -> AppResult<LlmRuntimeConfigView> {
+        let db = self.db().await?;
+        let _ = AuthService::validate_session(db.pool(), session_token, self.clock()).await?;
+        Ok(self.current_llm_config().to_view(&self.runtime_dir))
+    }
+
+    pub async fn exec_llm_update_config(
+        &self,
+        session_token: &str,
+        input: UpdateLlmConfigInput,
+    ) -> AppResult<LlmRuntimeConfigView> {
+        let db = self.db().await?;
+        let session = AuthService::validate_session(db.pool(), session_token, self.clock()).await?;
+
+        let mut next_cfg = self.current_llm_config();
+        let prev_dir = next_cfg.ollama_models_dir.clone();
+        next_cfg.apply_update(input)?;
+        let next_provider = next_cfg.build_provider()?;
+        next_cfg.save(&self.runtime_dir)?;
+
+        {
+            let mut cfg_guard = self.llm_config.write().expect("llm config lock");
+            *cfg_guard = next_cfg.clone();
+        }
+        {
+            let mut llm_guard = self.llm.write().expect("llm lock");
+            *llm_guard = next_provider;
+        }
+
+        // If user switched to OLLAMA (or changed models dir), start/restart managed Ollama cleanly
+        if next_cfg.provider == LlmProviderKind::Ollama && next_cfg.ollama_auto_start {
+            let dir_changed = prev_dir != next_cfg.ollama_models_dir;
+            let default_dir = default_app_models_dir(&self.runtime_dir);
+            let _ = self
+                .ollama_manager
+                .ensure_started(
+                    &next_cfg.ollama_endpoint_url,
+                    Path::new(&next_cfg.ollama_models_dir),
+                    &default_dir,
+                    next_cfg.ollama_binary_path.as_deref(),
+                    dir_changed,
+                )
+                .await;
+        }
+
+        let active_tag = next_cfg.active_model_label();
+        let _ = AuditService::record_event(
+            db.pool(),
+            AuditEventInput::new(event_types::MODEL_UPDATE, &session.user.username)
+                .with_user(session.user.id, session.user.role)
+                .with_model_version(&active_tag)
+                .with_details(serde_json::json!({
+                    "provider": next_cfg.provider.as_db_str(),
+                    "ollamaModel": next_cfg.ollama_model,
+                    "ollamaModelsDir": next_cfg.ollama_models_dir,
+                    "geminiModel": next_cfg.gemini_model,
+                    "geminiCloudOptIn": next_cfg.gemini_cloud_opt_in,
+                    "isOfflineMode": next_cfg.provider != LlmProviderKind::Gemini
+                })),
+        )
+        .await;
+
+        Ok(next_cfg.to_view(&self.runtime_dir))
+    }
+
+    pub async fn exec_llm_ollama_status(
+        &self,
+        session_token: &str,
+    ) -> AppResult<OllamaRuntimeStatus> {
+        let db = self.db().await?;
+        let _ = AuthService::validate_session(db.pool(), session_token, self.clock()).await?;
+        let cfg = self.current_llm_config();
+        let default_dir = default_app_models_dir(&self.runtime_dir);
+        Ok(self
+            .ollama_manager
+            .status(
+                &cfg.ollama_endpoint_url,
+                Path::new(&cfg.ollama_models_dir),
+                &default_dir,
+                cfg.ollama_binary_path.as_deref(),
+            )
+            .await)
+    }
+
+    pub async fn exec_llm_ollama_start(
+        &self,
+        session_token: &str,
+        models_dir: Option<String>,
+        binary_path: Option<String>,
+        restart: bool,
+    ) -> AppResult<OllamaRuntimeStatus> {
+        let db = self.db().await?;
+        let _ = AuthService::validate_session(db.pool(), session_token, self.clock()).await?;
+        let mut cfg = self.current_llm_config();
+        let mut changed = false;
+        if let Some(dir) = models_dir {
+            let trimmed = dir.trim();
+            if !trimmed.is_empty() && trimmed != cfg.ollama_models_dir {
+                cfg.ollama_models_dir = trimmed.to_string();
+                changed = true;
+            }
+        }
+        if let Some(bin) = binary_path {
+            let trimmed = bin.trim();
+            let next_bin = if trimmed.is_empty() {
+                None
+            } else {
+                Some(trimmed.to_string())
+            };
+            if next_bin != cfg.ollama_binary_path {
+                cfg.ollama_binary_path = next_bin;
+                changed = true;
+            }
+        }
+        if changed {
+            let _ = cfg.save(&self.runtime_dir);
+            let mut guard = self.llm_config.write().expect("llm config lock");
+            *guard = cfg.clone();
+        }
+        let default_dir = default_app_models_dir(&self.runtime_dir);
+        self.ollama_manager
+            .ensure_started(
+                &cfg.ollama_endpoint_url,
+                Path::new(&cfg.ollama_models_dir),
+                &default_dir,
+                cfg.ollama_binary_path.as_deref(),
+                restart || changed,
+            )
+            .await
+    }
+
+    pub async fn exec_llm_test_connection(
+        &self,
+        session_token: &str,
+        provider_override: Option<LlmProviderKind>,
+        ollama_endpoint_override: Option<String>,
+        ollama_model_override: Option<String>,
+        gemini_api_key_override: Option<String>,
+        gemini_model_override: Option<String>,
+    ) -> AppResult<LlmConnectionTestResult> {
+        let db = self.db().await?;
+        let _ = AuthService::validate_session(db.pool(), session_token, self.clock()).await?;
+        let cfg = self.current_llm_config();
+        let target_provider = provider_override.unwrap_or(cfg.provider);
+        let started = Instant::now();
+
+        match target_provider {
+            LlmProviderKind::Mock => Ok(LlmConnectionTestResult {
+                ok: true,
+                provider: LlmProviderKind::Mock,
+                message: "Deterministic local mock provider ready (offline).".to_string(),
+                latency_ms: started.elapsed().as_millis() as u64,
+                available_models: vec!["mock-deterministic".to_string()],
+            }),
+            LlmProviderKind::Ollama => {
+                let endpoint = ollama_endpoint_override
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or_else(|| cfg.ollama_endpoint_url.clone());
+                let target_model = ollama_model_override
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or_else(|| cfg.ollama_model.clone());
+                match list_ollama_models(&endpoint).await {
+                    Ok(models) => {
+                        let names: Vec<String> = models.into_iter().map(|m| m.name).collect();
+                        let has_target = names.iter().any(|n| n == &target_model);
+                        let msg = if names.is_empty() {
+                            format!(
+                                "Connected to Ollama at {endpoint}, but 0 models found in {}. Download a model below.",
+                                cfg.ollama_models_dir
+                            )
+                        } else if has_target {
+                            format!(
+                                "Connected to local Ollama ({endpoint}). Model '{target_model}' is ready ({} installed).",
+                                names.len()
+                            )
+                        } else {
+                            format!(
+                                "Connected to local Ollama ({endpoint}) with {} model(s), but '{target_model}' is not pulled yet.",
+                                names.len()
+                            )
+                        };
+                        Ok(LlmConnectionTestResult {
+                            ok: true,
+                            provider: LlmProviderKind::Ollama,
+                            message: msg,
+                            latency_ms: started.elapsed().as_millis() as u64,
+                            available_models: names,
+                        })
+                    }
+                    Err(err) => Ok(LlmConnectionTestResult {
+                        ok: false,
+                        provider: LlmProviderKind::Ollama,
+                        message: err.message,
+                        latency_ms: started.elapsed().as_millis() as u64,
+                        available_models: vec![],
+                    }),
+                }
+            }
+            LlmProviderKind::Gemini => {
+                let key = gemini_api_key_override
+                    .filter(|s| !s.trim().is_empty())
+                    .or_else(|| cfg.gemini_api_key.clone())
+                    .unwrap_or_default();
+                let target_model = gemini_model_override
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or_else(|| cfg.gemini_model.clone());
+                match list_gemini_models(DEFAULT_GEMINI_ENDPOINT, &key).await {
+                    Ok((models, ms)) => Ok(LlmConnectionTestResult {
+                        ok: true,
+                        provider: LlmProviderKind::Gemini,
+                        message: format!(
+                            "Google AI Studio key verified ({} Gemini models available; selected '{target_model}').",
+                            models.len()
+                        ),
+                        latency_ms: ms,
+                        available_models: models,
+                    }),
+                    Err(err) => Ok(LlmConnectionTestResult {
+                        ok: false,
+                        provider: LlmProviderKind::Gemini,
+                        message: err.message,
+                        latency_ms: started.elapsed().as_millis() as u64,
+                        available_models: vec![],
+                    }),
+                }
+            }
+        }
     }
 }
 
@@ -1363,6 +1645,123 @@ pub async fn admin_register_model(
                 supports_think_disable: None,
                 activate,
             },
+        )
+        .await
+}
+
+#[tauri::command]
+pub async fn llm_get_config(
+    state: State<'_, AppState>,
+    session_token: String,
+) -> AppResult<LlmRuntimeConfigView> {
+    state.exec_llm_get_config(&session_token).await
+}
+
+#[tauri::command]
+pub async fn llm_update_config(
+    state: State<'_, AppState>,
+    session_token: String,
+    input: UpdateLlmConfigInput,
+) -> AppResult<LlmRuntimeConfigView> {
+    state.exec_llm_update_config(&session_token, input).await
+}
+
+#[tauri::command]
+pub async fn llm_ollama_status(
+    state: State<'_, AppState>,
+    session_token: String,
+) -> AppResult<OllamaRuntimeStatus> {
+    state.exec_llm_ollama_status(&session_token).await
+}
+
+#[tauri::command]
+pub async fn llm_ollama_start(
+    state: State<'_, AppState>,
+    session_token: String,
+    models_dir: Option<String>,
+    binary_path: Option<String>,
+    restart: Option<bool>,
+) -> AppResult<OllamaRuntimeStatus> {
+    state
+        .exec_llm_ollama_start(&session_token, models_dir, binary_path, restart.unwrap_or(false))
+        .await
+}
+
+#[tauri::command]
+pub async fn llm_ollama_pull(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session_token: String,
+    model: String,
+) -> AppResult<PullModelResponse> {
+    let db = state.db().await?;
+    let session = AuthService::validate_session(db.pool(), &session_token, state.clock()).await?;
+    let cfg = state.current_llm_config();
+
+    // Ensure local Ollama server is running before initiating pull
+    let default_dir = default_app_models_dir(&state.runtime_dir);
+    let status = state
+        .ollama_manager
+        .ensure_started(
+            &cfg.ollama_endpoint_url,
+            Path::new(&cfg.ollama_models_dir),
+            &default_dir,
+            cfg.ollama_binary_path.as_deref(),
+            false,
+        )
+        .await?;
+    if !status.server_running {
+        return Err(AppError::new(
+            ErrorCode::LlmProviderError,
+            "Local Ollama server could not be started. Verify Ollama is installed and try again.",
+        ));
+    }
+
+    let final_status = pull_ollama_model(&cfg.ollama_endpoint_url, &model, |ev| {
+        let _ = app.emit("llm_pull_progress", ev);
+    })
+    .await?;
+
+    let _ = AuditService::record_event(
+        db.pool(),
+        AuditEventInput::new(event_types::MODEL_UPDATE, &session.user.username)
+            .with_user(session.user.id, session.user.role)
+            .with_model_version(&model)
+            .with_details(serde_json::json!({
+                "action": "ollama_pull",
+                "model": model,
+                "modelsDir": cfg.ollama_models_dir,
+                "status": final_status
+            })),
+    )
+    .await;
+
+    Ok(PullModelResponse {
+        ok: true,
+        model,
+        status: final_status,
+    })
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn llm_test_connection(
+    state: State<'_, AppState>,
+    session_token: String,
+    provider: Option<LlmProviderKind>,
+    ollama_endpoint_url: Option<String>,
+    ollama_model: Option<String>,
+    gemini_api_key: Option<String>,
+    gemini_model: Option<String>,
+) -> AppResult<LlmConnectionTestResult> {
+    state
+        .exec_llm_test_connection(
+            &session_token,
+            provider,
+            ollama_endpoint_url,
+            ollama_model,
+            gemini_api_key,
+            gemini_model,
         )
         .await
 }

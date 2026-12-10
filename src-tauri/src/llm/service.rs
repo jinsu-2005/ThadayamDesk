@@ -22,6 +22,7 @@ use crate::llm::language::SupportedLanguage;
 pub enum LlmProviderKind {
     Mock,
     Ollama,
+    Gemini,
 }
 
 impl LlmProviderKind {
@@ -29,6 +30,16 @@ impl LlmProviderKind {
         match self {
             Self::Mock => "MOCK",
             Self::Ollama => "OLLAMA",
+            Self::Gemini => "GEMINI",
+        }
+    }
+
+    pub fn from_str_loose(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_uppercase().as_str() {
+            "MOCK" => Some(Self::Mock),
+            "OLLAMA" => Some(Self::Ollama),
+            "GEMINI" => Some(Self::Gemini),
+            _ => None,
         }
     }
 }

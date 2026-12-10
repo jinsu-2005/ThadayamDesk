@@ -39,6 +39,8 @@ import { closeAppWindow } from '@/utils/windowControls';
 interface InvestigatorWorkspaceProps {
   session: SessionInfo;
   activeModelLabel: string;
+  isOfflineMode: boolean;
+  onOpenAiSettings: () => void;
   onLock: () => void;
   onLogout: () => void;
 }
@@ -55,6 +57,8 @@ const TAB_ORDER: WorkspaceTabId[] = [
 export function InvestigatorWorkspace({
   session,
   activeModelLabel,
+  isOfflineMode,
+  onOpenAiSettings,
   onLock,
   onLogout,
 }: InvestigatorWorkspaceProps) {
@@ -458,6 +462,12 @@ export function InvestigatorWorkspace({
             label: t('menuItemOpenDocs'),
             onSelect: () => setActiveTab('documents'),
           },
+          { id: 'sep-case-2', separator: true },
+          {
+            id: 'ai-settings',
+            label: t('menuItemAiSettings'),
+            onSelect: onOpenAiSettings,
+          },
         ],
       },
       {
@@ -487,6 +497,7 @@ export function InvestigatorWorkspace({
       inspectorOpen,
       onLock,
       onLogout,
+      onOpenAiSettings,
       setThemeMode,
       sidebarOpen,
       t,
@@ -757,7 +768,12 @@ export function InvestigatorWorkspace({
         />
       </div>
 
-      <StatusBar session={session} activeModelLabel={activeModelLabel} />
+      <StatusBar
+        session={session}
+        activeModelLabel={activeModelLabel}
+        isOfflineMode={isOfflineMode}
+        onOpenAiSettings={onOpenAiSettings}
+      />
 
       <CreateCaseModal
         open={createCaseOpen}

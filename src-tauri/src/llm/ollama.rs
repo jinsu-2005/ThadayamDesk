@@ -4,30 +4,26 @@
 
 use async_trait::async_trait;
 use futures::StreamExt;
-use once_cell::sync::Lazy;
-use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::net::IpAddr;
 use std::time::{Duration, Instant};
 
-use crate::contracts::{EvidenceRecordType, LlmToolCallRecord, SourceCitation};
+use crate::contracts::LlmToolCallRecord;
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::llm::guardrails::{is_legal_advice_requested, validate_and_enforce_guardrails};
+use crate::llm::citations::{query_mentions_missing_phone, resolve_citations_from_content};
+use crate::llm::guardrails::{
+    is_legal_advice_requested, localized_ungrounded_refusal, validate_and_enforce_guardrails,
+};
 use crate::llm::prompts::build_evidence_context_block;
 use crate::llm::service::{
-    CaseEvidenceContext, LlmProviderKind, LlmProviderMetadata, LlmRequest, LlmResponse, LlmService,
-    LlmToolCatalog,
+    LlmProviderKind, LlmProviderMetadata, LlmRequest, LlmResponse, LlmService, LlmToolCatalog,
 };
 
 pub const DEFAULT_OLLAMA_ENDPOINT: &str = "http://127.0.0.1:11434";
-pub const DEFAULT_OLLAMA_MODEL: &str = "bonsai-2:9b";
+pub const DEFAULT_OLLAMA_MODEL: &str = "qwen3.5:4b";
 pub const MIN_OLLAMA_NUM_CTX: i32 = 4096;
-pub const MAX_OLLAMA_NUM_CTX: i32 = 8192;
-
-static INLINE_CITATION_RE: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"\[([^\[\],]+),\s*(Row\s+\d+|Page\s+\d+)\]").expect("valid citation regex")
-});
+pub const MAX_OLLAMA_NUM_CTX: i32 = 32768;
 
 /// Configuration for the loopback-only Ollama adapter.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -273,193 +269,27 @@ impl OllamaLlmProvider {
         payload
     }
 
-    /// Matches `[FileName, Row N]` / `[FileName, Page N]` tags emitted by the local model
-    /// back to verified `SourceCitation` structs inside `CaseEvidenceContext`.
-    fn resolve_citations_from_content(
-        content: &str,
-        ctx: &CaseEvidenceContext,
-    ) -> Vec<SourceCitation> {
-        let mut citations = Vec::new();
-        let mut seen = std::collections::HashSet::new();
-
-        for cap in INLINE_CITATION_RE.captures_iter(content) {
-            let file_name = cap[1].trim();
-            let location = cap[2].trim();
-            let key = format!("{file_name}|{location}");
-            if !seen.insert(key) {
-                continue;
-            }
-
-            // Match CDR
-            if let Some(row_str) = location.strip_prefix("Row ") {
-                if let Ok(row_num) = row_str.trim().parse::<i32>() {
-                    if let Some(cdr) = ctx
-                        .cdr_records
-                        .iter()
-                        .find(|r| r.file_name == file_name && r.source_row_number == row_num)
-                    {
-                        citations.push(SourceCitation {
-                            citation_id: format!("cdr:{}:{}", cdr.evidence_file_id, cdr.id),
-                            case_id: cdr.case_id,
-                            crime_number: ctx.case_meta.crime_number.clone(),
-                            evidence_file_id: cdr.evidence_file_id,
-                            file_name: cdr.file_name.clone(),
-                            sha256_hash: ctx.hash_for_file(cdr.evidence_file_id),
-                            record_type: EvidenceRecordType::Cdr,
-                            record_table: "cdr_records".into(),
-                            record_id: cdr.id,
-                            location: format!("Row {}", cdr.source_row_number),
-                            snippet: format!(
-                                "{} -> {} ({}, {}s)",
-                                cdr.calling_number,
-                                cdr.called_number,
-                                cdr.call_type,
-                                cdr.duration_seconds
-                            ),
-                            is_cross_case: false,
-                            is_ocr_extract: None,
-                            ocr_confidence: None,
-                        });
-                        continue;
-                    }
-                    if let Some(ipdr) = ctx
-                        .ipdr_records
-                        .iter()
-                        .find(|r| r.file_name == file_name && r.source_row_number == row_num)
-                    {
-                        citations.push(SourceCitation {
-                            citation_id: format!("ipdr:{}:{}", ipdr.evidence_file_id, ipdr.id),
-                            case_id: ipdr.case_id,
-                            crime_number: ctx.case_meta.crime_number.clone(),
-                            evidence_file_id: ipdr.evidence_file_id,
-                            file_name: ipdr.file_name.clone(),
-                            sha256_hash: ctx.hash_for_file(ipdr.evidence_file_id),
-                            record_type: EvidenceRecordType::Ipdr,
-                            record_table: "ipdr_records".into(),
-                            record_id: ipdr.id,
-                            location: format!("Row {}", ipdr.source_row_number),
-                            snippet: format!("{} -> {}", ipdr.source_ip, ipdr.destination_ip),
-                            is_cross_case: false,
-                            is_ocr_extract: None,
-                            ocr_confidence: None,
-                        });
-                        continue;
-                    }
-                }
-            }
-
-            // Match CAF
-            if let Some(caf) = ctx
-                .caf_records
-                .iter()
-                .find(|r| r.file_name == file_name && r.source_row_or_page == location)
-            {
-                citations.push(SourceCitation {
-                    citation_id: format!("caf:{}:{}", caf.evidence_file_id, caf.id),
-                    case_id: caf.case_id,
-                    crime_number: ctx.case_meta.crime_number.clone(),
-                    evidence_file_id: caf.evidence_file_id,
-                    file_name: caf.file_name.clone(),
-                    sha256_hash: ctx.hash_for_file(caf.evidence_file_id),
-                    record_type: EvidenceRecordType::Caf,
-                    record_table: "caf_records".into(),
-                    record_id: caf.id,
-                    location: caf.source_row_or_page.clone(),
-                    snippet: format!(
-                        "CAF {} ({})",
-                        caf.phone_number,
-                        caf.subscriber_name.as_deref().unwrap_or("Unknown")
-                    ),
-                    is_cross_case: false,
-                    is_ocr_extract: None,
-                    ocr_confidence: None,
-                });
-                continue;
-            }
-
-            // Match Bank
-            if let Some(bank) = ctx
-                .bank_transactions
-                .iter()
-                .find(|r| r.file_name == file_name && r.source_row_or_page == location)
-            {
-                citations.push(SourceCitation {
-                    citation_id: format!("bank:{}:{}", bank.evidence_file_id, bank.id),
-                    case_id: bank.case_id,
-                    crime_number: ctx.case_meta.crime_number.clone(),
-                    evidence_file_id: bank.evidence_file_id,
-                    file_name: bank.file_name.clone(),
-                    sha256_hash: ctx.hash_for_file(bank.evidence_file_id),
-                    record_type: EvidenceRecordType::BankStatement,
-                    record_table: "bank_transactions".into(),
-                    record_id: bank.id,
-                    location: bank.source_row_or_page.clone(),
-                    snippet: bank.narration.clone(),
-                    is_cross_case: false,
-                    is_ocr_extract: None,
-                    ocr_confidence: None,
-                });
-                continue;
-            }
-
-            // Match OCR
-            if let Some(page_str) = location.strip_prefix("Page ") {
-                if let Ok(page_num) = page_str.trim().parse::<i32>() {
-                    if let Some(ocr) = ctx
-                        .ocr_extracts
-                        .iter()
-                        .find(|r| r.file_name == file_name && r.page_number == page_num)
-                    {
-                        citations.push(SourceCitation {
-                            citation_id: format!(
-                                "ocr:{}:{}",
-                                ocr.evidence_file_id, ocr.page_number
-                            ),
-                            case_id: ocr.case_id,
-                            crime_number: ctx.case_meta.crime_number.clone(),
-                            evidence_file_id: ocr.evidence_file_id,
-                            file_name: ocr.file_name.clone(),
-                            sha256_hash: ocr.sha256_hash.clone(),
-                            record_type: EvidenceRecordType::Other,
-                            record_table: "ocr_extracts".into(),
-                            record_id: ocr.page_number as i64,
-                            location: format!("Page {}", ocr.page_number),
-                            snippet: ocr.extracted_text.chars().take(120).collect(),
-                            is_cross_case: false,
-                            is_ocr_extract: Some(true),
-                            ocr_confidence: Some(ocr.confidence_score),
-                        });
-                        continue;
-                    }
-                }
-            }
-
-            // Match cross-case citations
-            if let Some(m) = ctx.cross_case_matches.iter().find(|m| {
-                (m.source_citation.file_name == file_name && m.source_citation.location == location)
-                    || (m.matched_citation.file_name == file_name
-                        && m.matched_citation.location == location)
-            }) {
-                let c = if m.matched_citation.file_name == file_name
-                    && m.matched_citation.location == location
-                {
-                    m.matched_citation.clone()
-                } else {
-                    m.source_citation.clone()
-                };
-                citations.push(c);
-            }
-        }
-
-        citations
-    }
-
     async fn execute_chat(
         &self,
         req: LlmRequest,
         stream: bool,
         on_chunk: Option<Box<dyn Fn(String) + Send + Sync>>,
     ) -> AppResult<LlmResponse> {
+        if query_mentions_missing_phone(&req.user_message, &req.evidence_context) {
+            return Ok(LlmResponse {
+                content: localized_ungrounded_refusal(req.detected_language),
+                language: req.detected_language,
+                citations: vec![],
+                tool_calls: vec![],
+                is_legal_advisory: false,
+                is_refusal: true,
+                is_ocr_sourced: false,
+                ocr_confidence: None,
+                model_name: self.config.model_name.clone(),
+                model_version: self.config.model_version.clone(),
+            });
+        }
+
         let started = Instant::now();
         let payload = self.build_chat_payload(&req, stream);
 
@@ -548,7 +378,7 @@ impl OllamaLlmProvider {
             )?;
         }
 
-        let citations = Self::resolve_citations_from_content(&content, &req.evidence_context);
+        let citations = resolve_citations_from_content(&content, &req.evidence_context);
         let raw_response = LlmResponse {
             content,
             language: req.detected_language,
@@ -654,7 +484,7 @@ mod tests {
     use super::*;
     use crate::contracts::{CaseStatus, CdrRecord};
     use crate::llm::language::SupportedLanguage;
-    use crate::llm::service::CaseContextMetadata;
+    use crate::llm::service::{CaseContextMetadata, CaseEvidenceContext};
     use chrono::{NaiveDate, Utc};
     use std::collections::HashMap;
     use std::sync::{Arc, Mutex};

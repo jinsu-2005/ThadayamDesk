@@ -1,6 +1,7 @@
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
 import type { AppError } from '@contracts/errors';
 import type { IpcCommandName, IpcCommandSpec } from '@contracts/ipc';
+import type { LlmPullProgressEvent } from '@contracts/llm';
 import { mockBackend } from './mockBackend';
 
 export function isTauriRuntime(): boolean {
@@ -46,7 +47,7 @@ export async function invokeIpc<K extends IpcCommandName>(
   }
 }
 
-export async function pickEvidenceFolderNative(): Promise<string | null> {
+export async function pickDirectoryNative(title: string): Promise<string | null> {
   if (!isTauriRuntime()) {
     return null;
   }
@@ -55,12 +56,65 @@ export async function pickEvidenceFolderNative(): Promise<string | null> {
     const selected = await dialog.open({
       directory: true,
       multiple: false,
-      title: 'Select Read-Only Evidence Folder',
+      title,
     });
     return typeof selected === 'string' ? selected : null;
   } catch {
     return null;
   }
+}
+
+export async function pickExecutableNative(title: string): Promise<string | null> {
+  if (!isTauriRuntime()) {
+    return null;
+  }
+  try {
+    const dialog = await import('@tauri-apps/plugin-dialog');
+    const selected = await dialog.open({
+      directory: false,
+      multiple: false,
+      title,
+      filters: [{ name: 'Executable', extensions: ['exe'] }],
+    });
+    return typeof selected === 'string' ? selected : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function pickEvidenceFolderNative(): Promise<string | null> {
+  return pickDirectoryNative('Select Read-Only Evidence Folder');
+}
+
+export function subscribeLlmPullProgress(
+  onProgress: (ev: LlmPullProgressEvent) => void,
+): () => void {
+  if (!isTauriRuntime()) {
+    return () => undefined;
+  }
+  let unlisten: (() => void) | null = null;
+  let disposed = false;
+
+  void (async () => {
+    try {
+      const { listen } = await import('@tauri-apps/api/event');
+      const off = await listen<LlmPullProgressEvent>('llm_pull_progress', (event) => {
+        if (!disposed) onProgress(event.payload);
+      });
+      if (disposed) {
+        off();
+      } else {
+        unlisten = off;
+      }
+    } catch {
+      // Ignore outside Tauri event runtime
+    }
+  })();
+
+  return () => {
+    disposed = true;
+    if (unlisten) unlisten();
+  };
 }
 
 export interface ThadayamTestApi {

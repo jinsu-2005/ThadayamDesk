@@ -56,7 +56,13 @@ pub fn run() {
                         .unwrap_or_else(|_| PathBuf::from("runtime-data"))
                 });
             let _ = std::fs::create_dir_all(&runtime_dir);
-            app.manage(AppState::from_env(runtime_dir));
+            let app_state = AppState::from_env(runtime_dir);
+            app.manage(app_state);
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                let state = handle.state::<AppState>();
+                state.auto_start_ollama_if_configured().await;
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -99,6 +105,12 @@ pub fn run() {
             commands::admin_export_anonymised_data,
             commands::admin_list_models,
             commands::admin_register_model,
+            commands::llm_get_config,
+            commands::llm_update_config,
+            commands::llm_ollama_status,
+            commands::llm_ollama_start,
+            commands::llm_ollama_pull,
+            commands::llm_test_connection,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ThadayamDesk application");

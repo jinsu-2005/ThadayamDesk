@@ -28,7 +28,14 @@ import {
   type ErrorCode,
 } from '@contracts/errors';
 import type { IpcCommandName, IpcCommandSpec } from '@contracts/ipc';
-import type { ChatMessageItem, ModelReleaseInfo, SupportedLanguage } from '@contracts/llm';
+import type {
+  ChatMessageItem,
+  LlmProviderKind,
+  LlmRuntimeConfigView,
+  ModelReleaseInfo,
+  OllamaModelInfo,
+  SupportedLanguage,
+} from '@contracts/llm';
 import type { SessionInfo, UserAccount, UserRole } from '@contracts/rbac';
 import type {
   BankTransactionRecord,
@@ -104,6 +111,12 @@ const COMMAND_ROLES: Record<IpcCommandName, readonly UserRole[]> = {
   admin_export_anonymised_data: ['ADMIN'],
   admin_list_models: ['ADMIN', 'IO'],
   admin_register_model: ['ADMIN'],
+  llm_get_config: ['IO', 'ADMIN'],
+  llm_update_config: ['IO', 'ADMIN'],
+  llm_ollama_status: ['IO', 'ADMIN'],
+  llm_ollama_start: ['IO', 'ADMIN'],
+  llm_ollama_pull: ['IO', 'ADMIN'],
+  llm_test_connection: ['IO', 'ADMIN'],
 };
 
 function makeError(code: ErrorCode, message: string, messageTa?: string, field?: string): AppError {
@@ -149,13 +162,109 @@ export class MockThadayamBackend {
   private clockOffsetMs = 0;
   private idSeq = 1000;
   private clockListeners = new Set<() => void>();
+  private llmRuntime: {
+    provider: LlmProviderKind;
+    ollamaEndpointUrl: string;
+    ollamaModel: string;
+    ollamaModelsDir: string;
+    defaultOllamaModelsDir: string;
+    ollamaBinaryPath: string | null;
+    ollamaAutoStart: boolean;
+    ollamaNumCtx: number;
+    ollamaDisableThinking: boolean;
+    ollamaServerRunning: boolean;
+    installedOllamaModels: OllamaModelInfo[];
+    geminiModel: string;
+    geminiCloudOptIn: boolean;
+    geminiApiKey: string | null;
+  };
+
+  private createDefaultLlmRuntime() {
+    return {
+      provider: 'MOCK' as LlmProviderKind,
+      ollamaEndpointUrl: 'http://127.0.0.1:11434',
+      ollamaModel: 'qwen3.5:4b',
+      ollamaModelsDir: 'D:\\OLLAMA\\models',
+      defaultOllamaModelsDir: 'D:\\ThadayamDesk\\runtime-data\\desktop\\ollama-models',
+      ollamaBinaryPath: 'C:\\Users\\jinsu\\AppData\\Local\\Programs\\Ollama\\ollama.exe',
+      ollamaAutoStart: true,
+      ollamaNumCtx: 8192,
+      ollamaDisableThinking: true,
+      ollamaServerRunning: true,
+      installedOllamaModels: [
+        {
+          name: 'qwen3.5:4b',
+          sizeBytes: 3_389_971_840,
+          digest: '81fb60c7daa80fc1123380b98970b320ae233409f0f71a72ed7b9b0d62f40490',
+          modifiedAt: '2026-12-01T10:00:00Z',
+          parameterSize: '4B',
+          quantizationLevel: 'Q4_K_M',
+        },
+        {
+          name: 'qwen3.5:9b',
+          sizeBytes: 6_594_462_816,
+          digest: 'dec52a44569a2a25341c4e4d3fee25846eed4f6f0b936278e3a3c900bb99d37c',
+          modifiedAt: '2026-12-01T10:05:00Z',
+          parameterSize: '9B',
+          quantizationLevel: 'Q4_K_M',
+        },
+        {
+          name: 'gemma4:e2b',
+          sizeBytes: 7_162_394_016,
+          digest: '4e30e2665218745ef463f722c0bf86be0cab6ee676320f1cfadf91e989107448',
+          modifiedAt: '2026-12-01T10:10:00Z',
+          parameterSize: 'E2B',
+          quantizationLevel: 'Q4_K_M',
+        },
+      ],
+      geminiModel: 'gemini-3.8-flash',
+      geminiCloudOptIn: false,
+      geminiApiKey: null,
+    };
+  }
+
+  private toLlmRuntimeView(): LlmRuntimeConfigView {
+    const r = this.llmRuntime;
+    const configured = Boolean(r.geminiApiKey && r.geminiApiKey.trim().length > 0);
+    const hint =
+      configured && r.geminiApiKey
+        ? r.geminiApiKey.length > 8
+          ? `${r.geminiApiKey.slice(0, 4)}••••${r.geminiApiKey.slice(-4)}`
+          : '••••••••'
+        : null;
+    const activeModelLabel =
+      r.provider === 'OLLAMA'
+        ? `${r.ollamaModel} (local)`
+        : r.provider === 'GEMINI'
+          ? `${r.geminiModel} (cloud)`
+          : 'mock-deterministic v1.0.0';
+    return {
+      provider: r.provider,
+      ollamaEndpointUrl: r.ollamaEndpointUrl,
+      ollamaModel: r.ollamaModel,
+      ollamaModelsDir: r.ollamaModelsDir,
+      defaultOllamaModelsDir: r.defaultOllamaModelsDir,
+      ollamaBinaryPath: r.ollamaBinaryPath,
+      ollamaAutoStart: r.ollamaAutoStart,
+      ollamaNumCtx: r.ollamaNumCtx,
+      ollamaDisableThinking: r.ollamaDisableThinking,
+      geminiModel: r.geminiModel,
+      geminiCloudOptIn: r.geminiCloudOptIn,
+      geminiApiKeyConfigured: configured,
+      geminiApiKeyHint: hint,
+      activeModelLabel,
+      isOfflineMode: r.provider !== 'GEMINI',
+    };
+  }
 
   constructor() {
     this.state = createInitialMockSeed();
+    this.llmRuntime = this.createDefaultLlmRuntime();
   }
 
   reset(): void {
     this.state = createInitialMockSeed();
+    this.llmRuntime = this.createDefaultLlmRuntime();
     this.sessions.clear();
     this.clockOffsetMs = 0;
     this.idSeq = 1000;
@@ -2371,6 +2480,163 @@ export class MockThadayamBackend {
         },
       );
       return { ...created };
+    },
+
+    llm_get_config: ({ sessionToken }) => {
+      this.requireAuth(sessionToken, 'llm_get_config');
+      return this.toLlmRuntimeView();
+    },
+
+    llm_update_config: ({ sessionToken, input }) => {
+      const { user } = this.requireAuth(sessionToken, 'llm_update_config');
+      const r = this.llmRuntime;
+      if (input.ollamaEndpointUrl?.trim()) r.ollamaEndpointUrl = input.ollamaEndpointUrl.trim();
+      if (input.ollamaModel?.trim()) r.ollamaModel = input.ollamaModel.trim();
+      if (input.ollamaModelsDir?.trim()) r.ollamaModelsDir = input.ollamaModelsDir.trim();
+      if (input.ollamaBinaryPath !== undefined) {
+        r.ollamaBinaryPath = input.ollamaBinaryPath?.trim() || null;
+      }
+      if (input.ollamaAutoStart !== undefined) r.ollamaAutoStart = input.ollamaAutoStart;
+      if (input.ollamaNumCtx !== undefined) r.ollamaNumCtx = input.ollamaNumCtx;
+      if (input.ollamaDisableThinking !== undefined) {
+        r.ollamaDisableThinking = input.ollamaDisableThinking;
+      }
+      if (input.geminiModel?.trim()) r.geminiModel = input.geminiModel.trim();
+      if (input.geminiCloudOptIn !== undefined) r.geminiCloudOptIn = input.geminiCloudOptIn;
+      if (input.clearGeminiApiKey) {
+        r.geminiApiKey = null;
+      } else if (input.geminiApiKey?.trim()) {
+        r.geminiApiKey = input.geminiApiKey.trim();
+      }
+
+      if (input.provider === 'GEMINI') {
+        if (!r.geminiCloudOptIn) {
+          throw makeError(
+            'VALIDATION_ERROR',
+            'Please confirm the Cloud API opt-in notice before activating Google AI Studio.',
+          );
+        }
+        if (!r.geminiApiKey) {
+          throw makeError(
+            'VALIDATION_ERROR',
+            'Please enter a Google AI Studio API key before activating Gemini mode.',
+          );
+        }
+      }
+
+      r.provider = input.provider;
+      const view = this.toLlmRuntimeView();
+      this.appendAudit('MODEL_UPDATE', user, null, null, view.activeModelLabel, {
+        provider: view.provider,
+        ollamaModel: view.ollamaModel,
+        ollamaModelsDir: view.ollamaModelsDir,
+        geminiModel: view.geminiModel,
+        isOfflineMode: view.isOfflineMode,
+      });
+      return view;
+    },
+
+    llm_ollama_status: ({ sessionToken }) => {
+      this.requireAuth(sessionToken, 'llm_ollama_status');
+      const r = this.llmRuntime;
+      return {
+        binaryFound: Boolean(r.ollamaBinaryPath),
+        binaryPath: r.ollamaBinaryPath,
+        serverRunning: r.ollamaServerRunning,
+        managedByApp: true,
+        endpointUrl: r.ollamaEndpointUrl,
+        modelsDir: r.ollamaModelsDir,
+        defaultModelsDir: r.defaultOllamaModelsDir,
+        installedModels: r.installedOllamaModels.map((m) => ({ ...m })),
+        errorMessage: null,
+      };
+    },
+
+    llm_ollama_start: ({ sessionToken, modelsDir, binaryPath }) => {
+      this.requireAuth(sessionToken, 'llm_ollama_start');
+      const r = this.llmRuntime;
+      if (modelsDir?.trim()) r.ollamaModelsDir = modelsDir.trim();
+      if (binaryPath !== undefined) r.ollamaBinaryPath = binaryPath?.trim() || null;
+      r.ollamaServerRunning = true;
+      return {
+        binaryFound: Boolean(r.ollamaBinaryPath),
+        binaryPath: r.ollamaBinaryPath,
+        serverRunning: true,
+        managedByApp: true,
+        endpointUrl: r.ollamaEndpointUrl,
+        modelsDir: r.ollamaModelsDir,
+        defaultModelsDir: r.defaultOllamaModelsDir,
+        installedModels: r.installedOllamaModels.map((m) => ({ ...m })),
+        errorMessage: null,
+      };
+    },
+
+    llm_ollama_pull: ({ sessionToken, model }) => {
+      const { user } = this.requireAuth(sessionToken, 'llm_ollama_pull');
+      const name = model.trim();
+      if (!name) {
+        throw makeError('VALIDATION_ERROR', 'Model name is required.');
+      }
+      if (!this.llmRuntime.installedOllamaModels.some((m) => m.name === name)) {
+        this.llmRuntime.installedOllamaModels.push({
+          name,
+          sizeBytes: 3_200_000_000,
+          digest: sha256Hex(name),
+          modifiedAt: this.nowIso(),
+          parameterSize: '4B',
+          quantizationLevel: 'Q4_K_M',
+        });
+      }
+      this.appendAudit('MODEL_UPDATE', user, null, null, name, {
+        action: 'ollama_pull',
+        model: name,
+        modelsDir: this.llmRuntime.ollamaModelsDir,
+      });
+      return { ok: true, model: name, status: 'success' };
+    },
+
+    llm_test_connection: ({ sessionToken, provider, ollamaModel, geminiApiKey, geminiModel }) => {
+      this.requireAuth(sessionToken, 'llm_test_connection');
+      const r = this.llmRuntime;
+      const target = provider ?? r.provider;
+      if (target === 'OLLAMA') {
+        const names = r.installedOllamaModels.map((m) => m.name);
+        const sel = ollamaModel?.trim() || r.ollamaModel;
+        return {
+          ok: true,
+          provider: 'OLLAMA',
+          message: `Connected to local Ollama (${r.ollamaEndpointUrl}). Model '${sel}' is ready (${names.length} installed).`,
+          latencyMs: 12,
+          availableModels: names,
+        };
+      }
+      if (target === 'GEMINI') {
+        const key = geminiApiKey?.trim() || r.geminiApiKey;
+        if (!key) {
+          return {
+            ok: false,
+            provider: 'GEMINI',
+            message: 'Google AI Studio API key is required.',
+            latencyMs: 5,
+            availableModels: [],
+          };
+        }
+        const sel = geminiModel?.trim() || r.geminiModel;
+        return {
+          ok: true,
+          provider: 'GEMINI',
+          message: `Google AI Studio key verified (3 Gemini models available; selected '${sel}').`,
+          latencyMs: 140,
+          availableModels: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'],
+        };
+      }
+      return {
+        ok: true,
+        provider: 'MOCK',
+        message: 'Deterministic local mock provider ready (offline).',
+        latencyMs: 1,
+        availableModels: ['mock-deterministic'],
+      };
     },
   };
 

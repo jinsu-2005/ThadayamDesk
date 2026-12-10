@@ -52,7 +52,7 @@ MANDATORY BEHAVIORAL RULES (FR-15.5 — STRICTLY ENFORCED):
 {legal_rule}
 6. LANGUAGE MATCHING (FR-7.2): {language_directive}
 {tool_rule}
-8. OCR TRANSPARENCY (FR-6.5): Whenever citing an OCR-extracted document, explicitly label it as a processed extract (OCR) and state its confidence score."#,
+8. OCR TRANSPARENCY (FR-6.5): Whenever citing an OCR-extracted document (ONLY records explicitly marked "(processed extract (OCR))" in the evidence context below — never CSV, XLSX, or native digital PDF records), explicitly label it as a processed extract (OCR) and state its confidence score."#,
         crime_number = case_meta.crime_number,
         station = case_meta.police_station,
         district = case_meta.district,

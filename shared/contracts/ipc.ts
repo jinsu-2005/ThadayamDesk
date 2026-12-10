@@ -26,7 +26,16 @@ import type {
   GeneratedDocumentItem,
   SaveTemplateInput,
 } from './documents';
-import type { ChatMessageItem, ModelReleaseInfo, SendChatRequest } from './llm';
+import type {
+  ChatMessageItem,
+  LlmConnectionTestResult,
+  LlmProviderKind,
+  LlmRuntimeConfigView,
+  ModelReleaseInfo,
+  OllamaRuntimeStatus,
+  SendChatRequest,
+  UpdateLlmConfigInput,
+} from './llm';
 import type { SessionInfo, UserAccount, UserRole } from './rbac';
 import type {
   BankTransactionRecord,
@@ -293,12 +302,56 @@ export interface IpcCommandSpec {
       sessionToken: string;
       modelName: string;
       version: string;
-      provider: 'MOCK' | 'OLLAMA';
+      provider: LlmProviderKind;
       license: string;
       sha256Hash: string;
       activate: boolean;
     };
     res: ModelReleaseInfo;
+  };
+
+  // 7. Live AI Provider Runtime, Local Ollama Management & Optional Google AI Studio (BOTH ROLES)
+  llm_get_config: {
+    roles: ['IO', 'ADMIN'];
+    req: { sessionToken: string };
+    res: LlmRuntimeConfigView;
+  };
+  llm_update_config: {
+    roles: ['IO', 'ADMIN'];
+    req: { sessionToken: string; input: UpdateLlmConfigInput };
+    res: LlmRuntimeConfigView;
+  };
+  llm_ollama_status: {
+    roles: ['IO', 'ADMIN'];
+    req: { sessionToken: string };
+    res: OllamaRuntimeStatus;
+  };
+  llm_ollama_start: {
+    roles: ['IO', 'ADMIN'];
+    req: {
+      sessionToken: string;
+      modelsDir?: string;
+      binaryPath?: string | null;
+      restart?: boolean;
+    };
+    res: OllamaRuntimeStatus;
+  };
+  llm_ollama_pull: {
+    roles: ['IO', 'ADMIN'];
+    req: { sessionToken: string; model: string };
+    res: { ok: boolean; model: string; status: string };
+  };
+  llm_test_connection: {
+    roles: ['IO', 'ADMIN'];
+    req: {
+      sessionToken: string;
+      provider?: LlmProviderKind;
+      ollamaEndpointUrl?: string;
+      ollamaModel?: string;
+      geminiApiKey?: string;
+      geminiModel?: string;
+    };
+    res: LlmConnectionTestResult;
   };
 }
 

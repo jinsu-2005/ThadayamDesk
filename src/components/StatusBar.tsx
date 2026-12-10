@@ -4,17 +4,27 @@ import { useI18n } from '@/i18n/useI18n';
 interface StatusBarProps {
   session: SessionInfo;
   activeModelLabel: string;
+  isOfflineMode?: boolean;
+  onOpenAiSettings?: () => void;
 }
 
-export function StatusBar({ session, activeModelLabel }: StatusBarProps) {
+export function StatusBar({
+  session,
+  activeModelLabel,
+  isOfflineMode = true,
+  onOpenAiSettings,
+}: StatusBarProps) {
   const { t } = useI18n();
 
   return (
     <footer className="statusbar" data-testid="statusbar">
       <div className="statusbar-group">
-        <span className="status-item mono" data-testid="offline-badge">
-          <span className="dot-live" />
-          <span>{t('offlineBadge')}</span>
+        <span
+          className={`status-item mono ${isOfflineMode ? '' : 'status-cloud'}`}
+          data-testid="offline-badge"
+        >
+          <span className={isOfflineMode ? 'dot-live' : 'dot-cloud'} />
+          <span>{isOfflineMode ? t('offlineBadge') : t('cloudApiBadge')}</span>
         </span>
         <span className="status-sep" />
         <span className="status-item mono" data-testid="role-badge">
@@ -23,9 +33,21 @@ export function StatusBar({ session, activeModelLabel }: StatusBarProps) {
       </div>
 
       <div className="statusbar-group">
-        <span className="status-item mono" data-testid="model-badge" title="Active Local Model">
-          {activeModelLabel}
-        </span>
+        {onOpenAiSettings ? (
+          <button
+            type="button"
+            className="status-btn mono"
+            data-testid="model-badge"
+            title={t('aiSettingsTitle')}
+            onClick={onOpenAiSettings}
+          >
+            {activeModelLabel}
+          </button>
+        ) : (
+          <span className="status-item mono" data-testid="model-badge" title="Active AI Model">
+            {activeModelLabel}
+          </span>
+        )}
         <span className="status-sep" />
         <span className="status-item mono status-shortcuts">Ctrl+B · Ctrl+I · Ctrl+L</span>
       </div>

@@ -6,7 +6,79 @@
 import type { SourceCitation } from './records';
 
 export type SupportedLanguage = 'en' | 'ta' | 'ta-en';
-export type LlmProviderKind = 'MOCK' | 'OLLAMA';
+export type LlmProviderKind = 'MOCK' | 'OLLAMA' | 'GEMINI';
+
+export interface OllamaModelInfo {
+  name: string;
+  sizeBytes: number;
+  digest: string;
+  modifiedAt: string;
+  parameterSize?: string | null;
+  quantizationLevel?: string | null;
+}
+
+export interface OllamaRuntimeStatus {
+  binaryFound: boolean;
+  binaryPath: string | null;
+  serverRunning: boolean;
+  managedByApp: boolean;
+  endpointUrl: string;
+  modelsDir: string;
+  defaultModelsDir: string;
+  installedModels: OllamaModelInfo[];
+  errorMessage?: string | null;
+}
+
+export interface LlmRuntimeConfigView {
+  provider: LlmProviderKind;
+  ollamaEndpointUrl: string;
+  ollamaModel: string;
+  ollamaModelsDir: string;
+  defaultOllamaModelsDir: string;
+  ollamaBinaryPath: string | null;
+  ollamaAutoStart: boolean;
+  ollamaNumCtx: number;
+  ollamaDisableThinking: boolean;
+  geminiModel: string;
+  geminiCloudOptIn: boolean;
+  geminiApiKeyConfigured: boolean;
+  geminiApiKeyHint: string | null;
+  activeModelLabel: string;
+  isOfflineMode: boolean;
+}
+
+export interface UpdateLlmConfigInput {
+  provider: LlmProviderKind;
+  ollamaEndpointUrl?: string;
+  ollamaModel?: string;
+  ollamaModelsDir?: string;
+  ollamaBinaryPath?: string | null;
+  ollamaAutoStart?: boolean;
+  ollamaNumCtx?: number;
+  ollamaDisableThinking?: boolean;
+  geminiModel?: string;
+  geminiCloudOptIn?: boolean;
+  geminiApiKey?: string | null;
+  clearGeminiApiKey?: boolean;
+}
+
+export interface LlmConnectionTestResult {
+  ok: boolean;
+  provider: LlmProviderKind;
+  message: string;
+  latencyMs: number;
+  availableModels: string[];
+}
+
+export interface LlmPullProgressEvent {
+  model: string;
+  status: string;
+  completedBytes: number;
+  totalBytes: number;
+  percent: number;
+  done: boolean;
+  error?: string | null;
+}
 
 export interface LlmToolDefinition {
   name:

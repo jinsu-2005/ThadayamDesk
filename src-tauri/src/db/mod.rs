@@ -662,10 +662,10 @@ pub async fn register_model_release(
             "Model version is required.",
         ));
     }
-    if provider != "MOCK" && provider != "OLLAMA" {
+    if provider != "MOCK" && provider != "OLLAMA" && provider != "GEMINI" {
         return Err(AppError::validation(
             "provider",
-            "Provider must be 'MOCK' or 'OLLAMA'.",
+            "Provider must be 'MOCK', 'OLLAMA', or 'GEMINI'.",
         ));
     }
     if license.is_empty() {
@@ -681,12 +681,10 @@ pub async fn register_model_release(
         ));
     }
 
-    let endpoint_url = input.endpoint_url.unwrap_or_else(|| {
-        if provider == "OLLAMA" {
-            "http://127.0.0.1:11434".to_string()
-        } else {
-            "local://mock-deterministic".to_string()
-        }
+    let endpoint_url = input.endpoint_url.unwrap_or_else(|| match provider.as_str() {
+        "OLLAMA" => "http://127.0.0.1:11434".to_string(),
+        "GEMINI" => "https://generativelanguage.googleapis.com/v1beta".to_string(),
+        _ => "local://mock-deterministic".to_string(),
     });
     let num_ctx = input.num_ctx.unwrap_or(8192).clamp(1024, 131_072);
     let supports_tools = input.supports_tools.unwrap_or(true);

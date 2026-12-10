@@ -38,6 +38,8 @@ type AdminSection = 'users' | 'audit' | 'anonymised' | 'models';
 interface AdminConsoleProps {
   session: SessionInfo;
   activeModelLabel: string;
+  isOfflineMode: boolean;
+  onOpenAiSettings: () => void;
   onModelUpdated: () => void;
   onLock: () => void;
   onLogout: () => void;
@@ -68,6 +70,8 @@ const AUDIT_EVENT_TYPES: AuditEventType[] = [
 export function AdminConsole({
   session,
   activeModelLabel,
+  isOfflineMode,
+  onOpenAiSettings,
   onModelUpdated,
   onLock,
   onLogout,
@@ -423,6 +427,12 @@ export function AdminConsole({
             label: t('adminNavModels'),
             onSelect: () => setSection('models'),
           },
+          { id: 'sep-admin-1', separator: true },
+          {
+            id: 'ai-settings',
+            label: t('menuItemAiSettings'),
+            onSelect: onOpenAiSettings,
+          },
         ],
       },
       {
@@ -443,7 +453,17 @@ export function AdminConsole({
         ],
       },
     ],
-    [handleExportAudit, onLock, onLogout, section, setThemeMode, t, themeMode, toggleLang],
+    [
+      handleExportAudit,
+      onLock,
+      onLogout,
+      onOpenAiSettings,
+      section,
+      setThemeMode,
+      t,
+      themeMode,
+      toggleLang,
+    ],
   );
 
   return (
@@ -835,7 +855,18 @@ export function AdminConsole({
                 data-testid="admin-models-view"
               >
                 <section className="card">
-                  <h2 className="card-title">{t('adminModelsTitle')}</h2>
+                  <div className="card-header">
+                    <h2 className="card-title">{t('adminModelsTitle')}</h2>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      onClick={onOpenAiSettings}
+                      data-testid="admin-open-ai-settings-btn"
+                    >
+                      <Cpu size={13} />
+                      <span>{t('aiSettingsTitle')}</span>
+                    </button>
+                  </div>
                   <div className="table-scroll-wrap">
                     <table className="data-table" data-testid="admin-models-table">
                       <thead>
@@ -934,6 +965,7 @@ export function AdminConsole({
                           onChange={(e) => setModelProvider(e.target.value as LlmProviderKind)}
                         >
                           <option value="OLLAMA">OLLAMA (127.0.0.1:11434)</option>
+                          <option value="GEMINI">GEMINI (Google AI Studio)</option>
                           <option value="MOCK">MOCK (Deterministic Local)</option>
                         </select>
                       </div>
@@ -994,7 +1026,12 @@ export function AdminConsole({
         </main>
       </div>
 
-      <StatusBar session={session} activeModelLabel={activeModelLabel} />
+      <StatusBar
+        session={session}
+        activeModelLabel={activeModelLabel}
+        isOfflineMode={isOfflineMode}
+        onOpenAiSettings={onOpenAiSettings}
+      />
 
       <CreateUserModal
         open={createUserOpen}

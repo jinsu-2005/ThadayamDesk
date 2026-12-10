@@ -251,4 +251,46 @@ describe('ThadayamDesk Desktop UI Integration Suite', () => {
     await user.click(screen.getByTestId('menu-item-about'));
     expect(await screen.findByTestId('about-modal')).toHaveTextContent('ThadayamDesk v0.1.0');
   });
+
+  it('supports switching between Local Ollama models (D:\\OLLAMA) and opt-in Google AI Studio API mode', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await signInAs(user, 'io_chennai', 'Officer@123456');
+    await screen.findByTestId('investigator-workspace');
+
+    // Open AI Engine Settings directly from StatusBar model button
+    await user.click(screen.getByTestId('model-badge'));
+    expect(await screen.findByTestId('ai-settings-modal')).toBeInTheDocument();
+
+    // Switch to Local Ollama, select qwen3.5:4b, test connection & activate
+    await user.click(screen.getByTestId('ai-mode-ollama'));
+    expect(await screen.findByTestId('ollama-models-dir-input')).toHaveValue('D:\\OLLAMA\\models');
+    await user.selectOptions(screen.getByTestId('ollama-model-select'), 'qwen3.5:4b');
+    await user.click(screen.getByTestId('ai-test-connection-btn'));
+    expect(await screen.findByTestId('ai-test-result')).toHaveTextContent(/qwen3\.5:4b/i);
+
+    await user.click(screen.getByTestId('ai-save-config-btn'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('ai-settings-modal')).not.toBeInTheDocument();
+    });
+    expect(screen.getByTestId('model-badge')).toHaveTextContent('qwen3.5:4b (local)');
+    expect(screen.getByTestId('offline-badge')).toHaveTextContent(/Offline/i);
+
+    // Reopen AI Settings -> switch to Google AI Studio (requires explicit opt-in + key)
+    await user.click(screen.getByTestId('model-badge'));
+    await screen.findByTestId('ai-settings-modal');
+    await user.click(screen.getByTestId('ai-mode-gemini'));
+    await user.type(screen.getByTestId('gemini-apikey-input'), 'AIzaTestKeyForUnitCheck9999');
+    await user.click(screen.getByTestId('ai-save-config-btn'));
+    expect(await screen.findByTestId('ai-settings-error')).toHaveTextContent(/opt-in/i);
+
+    await user.click(screen.getByTestId('gemini-optin-checkbox'));
+    await user.click(screen.getByTestId('ai-save-config-btn'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('ai-settings-modal')).not.toBeInTheDocument();
+    });
+    expect(screen.getByTestId('model-badge')).toHaveTextContent('gemini-3.8-flash (cloud)');
+    expect(screen.getByTestId('offline-badge')).toHaveTextContent(/Cloud API/i);
+  });
 });
